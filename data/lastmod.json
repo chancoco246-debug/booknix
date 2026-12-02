@@ -1,7 +1,7 @@
 {
  "/": {
   "date": "2026-12-02",
-  "hash": "4c360173f258"
+  "hash": "f929dcec6e00"
  },
  "/knigi/36-ulic/": {
   "date": "2026-11-21",
@@ -92,8 +92,8 @@
   "hash": "91fc5dac0ef0"
  },
  "/knigi/golod-bogov/": {
-  "date": "2026-11-09",
-  "hash": "a1ac3b519ddb"
+  "date": "2026-12-02",
+  "hash": "e345e8d88eb5"
  },
  "/knigi/gorod-bezdny/": {
   "date": "2026-11-21",
@@ -400,8 +400,8 @@
   "hash": "a9496ac12ed5"
  },
  "/knigi/ten-bogov/": {
-  "date": "2026-11-09",
-  "hash": "a17f089158ce"
+  "date": "2026-12-02",
+  "hash": "898505c87a44"
  },
  "/knigi/tiraniya-babochki/": {
   "date": "2026-11-21",
@@ -474,6 +474,10 @@
  "/knigi/yantch/": {
   "date": "2026-11-27",
   "hash": "d472fb8d8529"
+ },
+ "/knigi/yarost-bogov/": {
+  "date": "2026-12-02",
+  "hash": "1b5a75d93c61"
  },
  "/knigi/yascher-strasti-iz-buhty-grusti/": {
   "date": "2026-12-02",
