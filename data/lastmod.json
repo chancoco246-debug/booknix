@@ -1,7 +1,7 @@
 {
  "/": {
-  "date": "2026-12-08",
-  "hash": "e0581a870129"
+  "date": "2026-12-09",
+  "hash": "be33bf0c2261"
  },
  "/knigi/36-ulic/": {
   "date": "2026-11-21",
@@ -202,6 +202,10 @@
  "/knigi/limb/": {
   "date": "2026-11-26",
   "hash": "e7cbe6c8a611"
+ },
+ "/knigi/massiv/": {
+  "date": "2026-12-09",
+  "hash": "7293f2d5d1f5"
  },
  "/knigi/milost-bogov/": {
   "date": "2026-11-19",
