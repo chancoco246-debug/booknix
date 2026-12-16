@@ -210,3 +210,22 @@ footer .admin-link{margin-left:auto}
 .row-head h2{min-width:0;overflow-wrap:break-word}
 @media (max-width:420px){.row-head .nav{display:none}.sheet-top{padding:18px}.access,.series{margin-left:18px;margin-right:18px}}
 @media (max-width:300px){.bx-bar{gap:6px;padding-left:12px;padding-right:12px}.bx-logo{font-size:16px}.bx-search{padding:6px 10px}.bx-theme{width:34px;height:34px}.bx-tg{padding:7px 10px}}
+
+/* вид «списком» */
+.blist{list-style:none;margin:0;padding:0 var(--gutter);max-width:960px}
+.blist li{border-bottom:1px solid var(--line)}
+.blist li:first-child{border-top:1px solid var(--line)}
+.bl{display:flex;align-items:center;gap:14px;padding:11px 2px;text-decoration:none;color:inherit}
+.bl:hover .bl-t,.bl:focus-visible .bl-t{color:var(--amber-text)}
+.bl-main{display:flex;flex-direction:column;min-width:0;flex:1}
+.bl-t{font-weight:600;font-size:15px;line-height:1.35;overflow-wrap:break-word}
+.bl-a{color:var(--mute);font-size:13px;line-height:1.4;margin-top:2px;overflow-wrap:anywhere}
+.bl-eta{flex:none;font-size:13px;color:var(--violet-text);white-space:nowrap}
+.bl-type{flex:none;font-size:10px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;padding:2px 7px;border-radius:4px;white-space:nowrap}
+.bl-type.translation{background:var(--amber);color:var(--amber-ink)}
+.bl-type.rec{background:var(--blue);color:#fff}
+.bl-type.wait{background:var(--violet);color:#1a1033}
+.row-list{padding-top:22px}
+.row-list .row-head{margin-bottom:6px}
+@media (max-width:420px){.bl-type{display:none}}
+@media (max-width:300px){.bx-view{width:34px;height:34px}}
