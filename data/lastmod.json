@@ -1,7 +1,7 @@
 {
  "/": {
-  "date": "2026-12-19",
-  "hash": "d21d67c98c1b"
+  "date": "2026-12-20",
+  "hash": "c4b71275f5b3"
  },
  "/knigi/36-ulic/": {
   "date": "2026-11-21",
@@ -206,6 +206,10 @@
  "/knigi/limb/": {
   "date": "2026-11-26",
   "hash": "e7cbe6c8a611"
+ },
+ "/knigi/liteynyy-kvartal/": {
+  "date": "2026-12-20",
+  "hash": "4f316c074d35"
  },
  "/knigi/massiv/": {
   "date": "2026-12-09",
