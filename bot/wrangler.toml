@@ -3,6 +3,8 @@ main = "worker.js"
 compatibility_date = "2025-06-01"
 # переменные из панели Cloudflare не стираются при выкладке
 keep_vars = true
+workers_dev = true
+preview_urls = false
 
 [vars]
 SITE = "https://booknix.net"
