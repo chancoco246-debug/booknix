@@ -1,0 +1,112 @@
+// Проверка бота без Telegram: node bot/test.mjs  (нужен собранный docs/bot.json)
+import fs from "node:fs";
+import worker from "./worker.js";
+
+const env = {
+  BOT_TOKEN: "T", WEBHOOK_SECRET: "S", SITE: "https://booknix.net",
+  MAIN_CHANNEL: "@fantastica_perevody", PRIVATE_CHANNEL_ID: "-1009", PRIVATE_INVITE: "https://t.me/+join",
+};
+// пользователи: 1 — подписан на оба, 2 — только на основной, 3 — ни на один
+const SUBS = { "@fantastica_perevody": [1, 2, 777], "-1009": [1, 777] };
+let calls = [];
+globalThis.fetch = async (url, opt) => {
+  url = String(url);
+  if (url.endsWith("/bot.json")) return new Response(fs.readFileSync(new URL("../docs/bot.json", import.meta.url)));
+  const m = /api\.telegram\.org\/botT\/(\w+)/.exec(url);
+  if (!m) throw new Error("unexpected fetch " + url);
+  const body = JSON.parse(opt.body);
+  calls.push({ method: m[1], body });
+  if (m[1] === "getChatMember") {
+    const ok = (SUBS[body.chat_id] || []).includes(body.user_id);
+    const st = body.user_id === 777 ? "administrator" : ok ? "member" : "left";
+    return Response.json({ ok: true, result: { status: st, can_invite_users: true } });
+  }
+  if (m[1] === "getMe") return Response.json({ ok: true, result: { id: 777, username: "booknix_bot" } });
+  return Response.json({ ok: true, result: {} });
+};
+const pending = [];
+const ctx = { waitUntil: (p) => pending.push(p) };
+async function send(update, secret = "S") {
+  calls = [];
+  const r = await worker.fetch(new Request("https://bot.example/tg", {
+    method: "POST", headers: { "x-telegram-bot-api-secret-token": secret }, body: JSON.stringify(update),
+  }), env, ctx);
+  await Promise.all(pending.splice(0));
+  return { status: r.status, calls: calls.filter((c) => c.method !== "getChatMember") };
+}
+const msg = (uid, text) => ({ message: { message_id: 5, chat: { id: uid, type: "private" }, from: { id: uid }, text } });
+const cb = (uid, data) => ({ callback_query: { id: "q", from: { id: uid }, data, message: { message_id: 9, chat: { id: uid }, text: "x" } } });
+let fails = 0;
+const check = (cond, label) => { console.log((cond ? "✓ " : "✗ ") + label); if (!cond) fails++; };
+const kbAll = (c) => (c.body.reply_markup?.inline_keyboard || []).flat();
+const cbOk = (c) => kbAll(c).every((b) => !b.callback_data || new TextEncoder().encode(b.callback_data).length <= 64);
+
+let r = await send(msg(1, "/start"), "WRONG");
+check(r.status === 403, "чужой запрос без секрета отклонён");
+
+r = await send(msg(3, "/start"));
+check(r.calls[0].method === "sendMessage" && /подписчикам/.test(r.calls[0].body.text) && kbAll(r.calls[0]).length === 3, "неподписанному — экран подписки с 3 кнопками");
+r = await send(msg(2, "/start"));
+check(kbAll(r.calls[0]).length === 2 && /закрытый/.test(r.calls[0].body.text), "подписан только на основной — просят вступить в закрытый");
+
+r = await send(msg(1, "/start"));
+const menu = r.calls[0];
+check(menu.method === "sendMessage" && kbAll(menu).length >= 7, "подписчику — меню из кнопок");
+check(kbAll(menu).some((b) => b.web_app), "в меню есть кнопка-мини-приложение");
+console.log("   меню:", menu.body.reply_markup.inline_keyboard.map((row) => row.map((b) => b.text).join(" | ")).join(" / "));
+
+r = await send(cb(1, "b:0"));
+const list = r.calls.find((c) => c.method === "editMessageText");
+check(list && /Мои переводы/.test(list.body.text) && cbOk(list), "кнопка «Мои переводы» — список, callback_data ≤ 64 байт");
+console.log("   ", list.body.text, "|", kbAll(list).slice(0, 3).map((b) => b.text).join(" / "));
+
+const k = kbAll(list).find((b) => /^k:/.test(b.callback_data || "")).callback_data;
+r = await send(cb(1, k));
+const card = r.calls.find((c) => c.method === "sendPhoto");
+check(card && card.body.caption.length <= 1024 && /^https:\/\/booknix\.net\/og\//.test(card.body.photo), "карточка книги: фото + подпись ≤ 1024");
+console.log("   подпись:", card.body.caption.split("\n").slice(0, 5).join(" ⏎ "));
+console.log("   кнопки:", kbAll(card).map((b) => b.text).join(" / "));
+
+r = await send(msg(1, "аберкромби"));
+check(/Поиск/.test(r.calls[0].body.text) && kbAll(r.calls[0]).length === 4, "поиск «аберкромби» — 3 книги + меню");
+r = await send(msg(1, "Пиранези"));
+check(r.calls[0].method === "sendPhoto", "поиск «Пиранези» — сразу карточка");
+r = await send(msg(1, "ыыыыы"));
+check(/ничего не нашлось/.test(r.calls[0].body.text), "пустой поиск — подсказка");
+
+r = await send(cb(1, "G:0"));
+check(/Жанры/.test(r.calls.find((c) => c.method === "editMessageText").body.text), "список жанров");
+r = await send(cb(1, "g:0:1"));
+const gl = r.calls.find((c) => c.method === "editMessageText");
+check(/Научная фантастика/.test(gl.body.text) && kbAll(gl).some((b) => /2 \//.test(b.text)), "жанр: вторая страница листается");
+
+const ser = kbAll(card).find((b) => /^S:/.test(b.callback_data || ""));
+if (ser) { r = await send(cb(1, ser.callback_data)); check(/Цикл/.test(r.calls.find((c) => c.method === "sendMessage" || c.method === "editMessageText").body.text), "книги цикла"); }
+
+r = await send(cb(3, "b:0"));
+check(r.calls.some((c) => c.method === "answerCallbackQuery") && r.calls.some((c) => /подписчикам/.test(c.body.text || "")), "кнопка у неподписанного — снова экран подписки");
+r = await send(cb(3, "chk"));
+check(r.calls[0].body.show_alert === true, "«Проверить» без подписки — предупреждение");
+
+r = await send({ inline_query: { id: "i", from: { id: 1 }, query: "чайковски" } });
+const iq = r.calls[0].body;
+check(iq.results.length >= 3 && iq.results.every((x) => x.thumbnail_url && x.input_message_content.message_text.length < 4096), "inline-поиск: результаты с обложками");
+r = await send({ inline_query: { id: "i", from: { id: 3 }, query: "чайковски" } });
+check(r.calls[0].body.results.length === 0 && r.calls[0].body.button, "inline у неподписанного — кнопка «подпишитесь»");
+
+r = await send({ chat_join_request: { chat: { id: -1009, title: "Книжная полка" }, from: { id: 2 }, user_chat_id: 2 } });
+check(r.calls.some((c) => c.method === "approveChatJoinRequest"), "заявка подписчика основного канала одобрена");
+r = await send({ chat_join_request: { chat: { id: -1009, title: "Книжная полка" }, from: { id: 3 }, user_chat_id: 3 } });
+check(r.calls.some((c) => c.method === "declineChatJoinRequest") && r.calls.some((c) => c.method === "sendMessage"), "заявка без подписки — отклонена с объяснением");
+
+r = await send({ message: { message_id: 1, chat: { id: 1, type: "private" }, from: { id: 1 }, forward_origin: { type: "channel", chat: { id: -1009, title: "Книжная полка" } } } });
+check(/-1009/.test(r.calls[0].body.text), "пересланный пост — бот показывает id канала");
+
+calls = [];
+const s = await worker.fetch(new Request("https://bot.example/setup?key=S"), env, ctx);
+const html = await s.text();
+check(s.status === 200 && !html.includes("❌"), "страница /setup — всё ✅");
+check(calls.some((c) => c.method === "setWebhook" && c.body.url === "https://bot.example/tg"), "setup ставит webhook");
+
+console.log(fails ? `\nОШИБОК: ${fails}` : "\nВсё в порядке");
+process.exit(fails ? 1 : 0);

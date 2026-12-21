@@ -109,6 +109,14 @@ document.addEventListener("click",function(e){
   if(ds.genre!==undefined){e.preventDefault();ui.genre=ds.genre;ui.q="";ui.openId=null;go(ds.genre?genreUrl(ds.genre):"/");render();window.scrollTo(0,0);return;}
   if(ds.hero!==undefined){ui.hero=+ds.hero;stopRotate();render();return;}
 });
+/* сайт внутри Telegram (мини-приложение): разворачиваем окно, берём тему Telegram, ссылки t.me открываем в самом Telegram */
+(function(){var inTg=/tgWebApp/.test(location.hash);try{if(inTg)sessionStorage.setItem("bx-tg","1");else inTg=sessionStorage.getItem("bx-tg")==="1";}catch(x){}
+  if(!inTg)return;var sc=document.createElement("script");sc.src="https://telegram.org/js/telegram-web-app.js";
+  sc.onload=function(){var W=window.Telegram&&window.Telegram.WebApp;if(!W)return;try{W.ready();W.expand();}catch(x){}
+    var st=null;try{st=localStorage.getItem("bx-theme");}catch(x){}
+    if(st!=="light"&&st!=="dark"&&W.colorScheme){document.documentElement.setAttribute("data-theme",W.colorScheme==="light"?"light":"dark");}
+    document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest('a[href^="https://t.me/"]');if(!a)return;e.preventDefault();e.stopPropagation();try{W.openTelegramLink(a.href);}catch(x){location.href=a.href;}},true);};
+  document.head.appendChild(sc);})();
 document.addEventListener("click",function(e){
   if(!e.target.closest("[data-view-toggle]"))return;
   ui.view=ui.view==="list"?"grid":"list";try{localStorage.setItem("bx-view",ui.view);}catch(x){}

@@ -1,0 +1,12 @@
+name = "booknix-bot"
+main = "worker.js"
+compatibility_date = "2025-06-01"
+# переменные из панели Cloudflare не стираются при выкладке
+keep_vars = true
+
+[vars]
+SITE = "https://booknix.net"
+MAIN_CHANNEL = "@fantastica_perevody"
+
+[observability]
+enabled = true

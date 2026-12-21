@@ -1,0 +1,555 @@
+/*
+ * Booknix — Telegram-бот (Cloudflare Worker).
+ *
+ * Каталог берётся с сайта: https://booknix.net/bot.json (его собирает tools/build.py),
+ * поэтому «обнови сайт» обновляет и бота.
+ *
+ * Переменные окружения (Cloudflare → Worker → Settings → Variables and Secrets):
+ *   BOT_TOKEN           секрет: ключ бота от @BotFather
+ *   WEBHOOK_SECRET      секрет: любая длинная случайная строка (защищает адрес бота)
+ *   PRIVATE_CHANNEL_ID  секрет: id закрытого канала, вида -1001234567890
+ *   PRIVATE_INVITE      секрет: ссылка-приглашение в закрытый канал «с заявками»
+ *   SITE, MAIN_CHANNEL  заданы в wrangler.toml
+ *
+ * Подключение: открыть в браузере https://<адрес воркера>/setup?key=<WEBHOOK_SECRET>
+ */
+
+const PAGE = 8;            // книг на странице списка
+const GENRES_PAGE = 16;    // жанров на странице
+const DATA_TTL = 300 * 1000;
+
+const SHELVES = {
+  translation: "Мои переводы",
+  wait: "Лист ожидания",
+  rec: "Рекомендации",
+};
+const BADGE = {
+  translation: "📚 Мой перевод",
+  wait: "⏳ Лист ожидания",
+  rec: "⭐ Рекомендация",
+};
+const MONTHS = ["января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа",
+  "сентября", "октября", "ноября", "декабря"];
+
+/* ---------------- утилиты ---------------- */
+
+const esc = (s) => String(s ?? "").replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+const norm = (s) => String(s ?? "").toLowerCase().replace(/ё/g, "е").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+const cut = (s, n) => (s.length <= n ? s : s.slice(0, n - 1).replace(/[\s,.;:—-]+\S*$/, "") + "…");
+function h36(s) { // короткий стабильный ключ для callback_data
+  let h = 0x811c9dc5;
+  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193); }
+  return (h >>> 0).toString(36);
+}
+function fmtDate(v) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v || "");
+  return m ? `${+m[3]} ${MONTHS[+m[2] - 1]} ${m[1]}` : v || "";
+}
+function plural(n, a, b, c) {
+  const m10 = n % 10, m100 = n % 100;
+  if (m10 === 1 && m100 !== 11) return a;
+  if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return b;
+  return c;
+}
+const books = (n) => `${n} ${plural(n, "книга", "книги", "книг")}`;
+
+/* ---------------- данные с сайта ---------------- */
+
+let DATA = null, DATA_AT = 0;
+async function data(env) {
+  if (DATA && Date.now() - DATA_AT < DATA_TTL) return DATA;
+  try {
+    const r = await fetch(`${env.SITE}/bot.json`, { cf: { cacheTtl: 120 } });
+    if (!r.ok) throw new Error(`bot.json ${r.status}`);
+    const d = await r.json();
+    d.byKey = {};
+    d.seriesByKey = {};
+    for (const b of d.books) {
+      b.k = h36(b.id);
+      d.byKey[b.k] = b;
+      b.hay = norm([b.t, b.a, b.o, b.oa, b.ser, (b.g || []).join(" ")].join(" "));
+      b.tn = norm(b.t);
+      if (b.ser) {
+        const sk = h36(norm(b.ser));
+        (d.seriesByKey[sk] = d.seriesByKey[sk] || { name: b.ser, list: [] }).list.push(b);
+      }
+    }
+    for (const s of Object.values(d.seriesByKey)) {
+      s.list.sort((x, y) => (parseFloat(x.sn) || 999) - (parseFloat(y.sn) || 999));
+    }
+    DATA = d;
+    DATA_AT = Date.now();
+  } catch (e) {
+    if (!DATA) throw e; // старые данные лучше, чем никаких
+  }
+  return DATA;
+}
+
+/* ---------------- Telegram API ---------------- */
+
+async function tg(env, method, body) {
+  const r = await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/${method}`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(body || {}),
+  });
+  const j = await r.json().catch(() => ({ ok: false, description: `HTTP ${r.status}` }));
+  if (!j.ok) console.log(`tg ${method} failed: ${j.description}`);
+  return j;
+}
+
+const IN = ["creator", "administrator", "member"];
+async function isMember(env, chat, userId) {
+  if (!chat) return false;
+  const r = await tg(env, "getChatMember", { chat_id: chat, user_id: userId });
+  if (!r.ok) return false;
+  const m = r.result;
+  return IN.includes(m.status) || (m.status === "restricted" && m.is_member);
+}
+async function access(env, userId) {
+  const [main, priv] = await Promise.all([
+    isMember(env, env.MAIN_CHANNEL, userId),
+    isMember(env, env.PRIVATE_CHANNEL_ID, userId),
+  ]);
+  return { main, priv, ok: main && priv };
+}
+
+/* ---------------- экраны ---------------- */
+
+const menuBtn = { text: "« Меню", callback_data: "m" };
+
+function gateScreen(env, d, acc) {
+  const ch = d.channel || {};
+  const rows = [];
+  if (!acc.main) rows.push([{ text: `📢 Подписаться: ${cut(ch.name || "основной канал", 40)}`, url: ch.url }]);
+  if (!acc.priv && env.PRIVATE_INVITE) rows.push([{ text: "🔒 Вступить в закрытый канал", url: env.PRIVATE_INVITE }]);
+  rows.push([{ text: "✅ Я подписался — проверить", callback_data: "chk" }]);
+  let text = "<b>Бот доступен подписчикам каналов</b>\n\n";
+  if (!acc.main && !acc.priv) text += "Подпишитесь на основной канал и вступите в закрытый, затем нажмите «Проверить».";
+  else if (!acc.main) text += "Осталось подписаться на основной канал — затем нажмите «Проверить».";
+  else text += "Осталось вступить в закрытый канал: отправьте заявку по кнопке ниже — она одобрится автоматически. Затем нажмите «Проверить».";
+  if (!acc.main && !acc.priv) text += "\n\nЗаявка в закрытый канал одобряется автоматически, если вы подписаны на основной.";
+  return { text, kb: rows };
+}
+
+function menuScreen(env, d) {
+  const rows = [];
+  let pair = [];
+  (d.buttons || []).forEach((b, i) => {
+    let btn;
+    if (b.action === "catalog") btn = { text: b.label, web_app: { url: `${env.SITE}/` } };
+    else if (b.action === "link") {
+      if (!/^https:\/\//.test(b.arg || "")) return;
+      btn = { text: b.label, url: b.arg };
+    } else btn = { text: b.label, callback_data: `b:${i}` };
+    const short = [...b.label].length <= 18;
+    if (short) {
+      pair.push(btn);
+      if (pair.length === 2) { rows.push(pair); pair = []; }
+    } else {
+      if (pair.length) { rows.push(pair); pair = []; }
+      rows.push([btn]);
+    }
+  });
+  if (pair.length) rows.push(pair);
+  const text = `${esc(d.welcome || "Каталог книг канала.")}\n\n<i>Напишите название, автора, цикл или жанр — я найду книги.</i>`;
+  return { text, kb: rows };
+}
+
+function listScreen(title, list, page, cb, extra) {
+  const pages = Math.max(1, Math.ceil(list.length / PAGE));
+  page = Math.min(Math.max(0, page), pages - 1);
+  const slice = list.slice(page * PAGE, page * PAGE + PAGE);
+  const rows = slice.map((b) => [{
+    text: cut(`${b.t} — ${b.a}${b.ty === "wait" && b.eta ? ` · ≈${fmtDate(b.eta)}` : ""}`, 60),
+    callback_data: `k:${b.k}`,
+  }]);
+  if (pages > 1) {
+    rows.push([
+      page > 0 ? { text: "‹ Назад", callback_data: `${cb}:${page - 1}` } : { text: " ", callback_data: "noop" },
+      { text: `${page + 1} / ${pages}`, callback_data: "noop" },
+      page < pages - 1 ? { text: "Дальше ›", callback_data: `${cb}:${page + 1}` } : { text: " ", callback_data: "noop" },
+    ]);
+  }
+  if (extra) rows.push(...extra);
+  rows.push([menuBtn]);
+  let text = `<b>${esc(title)}</b> — ${books(list.length)}`;
+  if (!list.length) text = `<b>${esc(title)}</b>\n\nПока пусто.`;
+  return { text, kb: rows };
+}
+
+function shelfList(d, shelf) {
+  const l = d.books.filter((b) => b.ty === shelf);
+  if (shelf === "wait") l.sort((a, b) => (a.eta || "9999") < (b.eta || "9999") ? -1 : 1);
+  return l;
+}
+
+function genresScreen(d, page) {
+  const g = d.genres || [];
+  const pages = Math.max(1, Math.ceil(g.length / GENRES_PAGE));
+  page = Math.min(Math.max(0, page), pages - 1);
+  const slice = g.slice(page * GENRES_PAGE, page * GENRES_PAGE + GENRES_PAGE);
+  const rows = [];
+  for (let i = 0; i < slice.length; i += 2) {
+    rows.push(slice.slice(i, i + 2).map((x, j) => ({
+      text: `${x.name} · ${x.n}`,
+      callback_data: `g:${page * GENRES_PAGE + i + j}:0`,
+    })));
+  }
+  if (pages > 1) {
+    rows.push([
+      page > 0 ? { text: "‹ Назад", callback_data: `G:${page - 1}` } : { text: " ", callback_data: "noop" },
+      { text: `${page + 1} / ${pages}`, callback_data: "noop" },
+      page < pages - 1 ? { text: "Дальше ›", callback_data: `G:${page + 1}` } : { text: " ", callback_data: "noop" },
+    ]);
+  }
+  rows.push([menuBtn]);
+  return { text: `<b>Жанры</b> — ${g.length}`, kb: rows };
+}
+
+function genreBooks(d, gi) {
+  const g = (d.genres || [])[gi];
+  if (!g) return null;
+  return { name: g.name, list: d.books.filter((b) => b.ty !== "wait" && (b.g || []).includes(g.name)) };
+}
+
+function caption(env, b) {
+  const lines = [`<b>${esc(b.t)}</b>`, esc(b.a) + (b.y ? ` · ${esc(b.y)}` : "")];
+  if (b.o || b.oa) lines.push(`<i>Оригинал: ${esc([b.o, b.oa].filter(Boolean).join(" · "))}</i>`);
+  let badge = BADGE[b.ty] || "";
+  if (b.ty === "wait" && b.eta) badge += ` — выход перевода ≈ ${fmtDate(b.eta)}`;
+  lines.push(badge);
+  if (b.ser) lines.push(`Цикл «${esc(b.ser)}»${b.sn ? `, книга ${esc(b.sn)}` : ""}`);
+  let text = lines.join("\n");
+  const room = 1000 - text.length;
+  if (b.ann && room > 80) text += `\n\n${esc(cut(b.ann, room - 4))}`;
+  return text;
+}
+
+function cardKb(env, d, b) {
+  const rows = [];
+  if (b.p) rows.push([{ text: b.ty === "translation" ? "📖 Пост с переводом в канале" : "📖 Пост в канале", url: b.p }]);
+  rows.push([{ text: "🌐 Открыть на сайте", web_app: { url: `${env.SITE}/knigi/${b.id}/` } }]);
+  const s = b.ser && d.seriesByKey[h36(norm(b.ser))];
+  if (s && s.list.length > 1) rows.push([{ text: `📚 Все книги цикла (${s.list.length})`, callback_data: `S:${h36(norm(b.ser))}` }]);
+  rows.push([menuBtn]);
+  return rows;
+}
+
+function search(d, q) {
+  const words = norm(q).split(" ").filter((w) => w.length > 0);
+  if (!words.length) return [];
+  const nq = words.join(" ");
+  const res = [];
+  for (const b of d.books) {
+    if (!words.every((w) => b.hay.includes(w))) continue;
+    let score = 3;
+    if (b.tn === nq) score = 0;
+    else if (b.tn.startsWith(nq)) score = 1;
+    else if (b.tn.includes(nq)) score = 2;
+    res.push([score, b]);
+  }
+  res.sort((a, b) => a[0] - b[0]);
+  return res.map((x) => x[1]);
+}
+
+/* ---------------- отправка экранов ---------------- */
+
+async function show(env, chatId, screen, editMsg) {
+  const body = {
+    chat_id: chatId,
+    text: screen.text,
+    parse_mode: "HTML",
+    reply_markup: { inline_keyboard: screen.kb },
+    link_preview_options: { is_disabled: true },
+  };
+  if (editMsg && editMsg.text !== undefined) {
+    const r = await tg(env, "editMessageText", { ...body, message_id: editMsg.message_id });
+    if (r.ok || /not modified/.test(r.description || "")) return;
+  }
+  await tg(env, "sendMessage", body);
+}
+
+async function sendCard(env, d, chatId, b) {
+  const body = {
+    chat_id: chatId,
+    caption: caption(env, b),
+    parse_mode: "HTML",
+    reply_markup: { inline_keyboard: cardKb(env, d, b) },
+  };
+  const r = b.img ? await tg(env, "sendPhoto", { ...body, photo: b.img }) : { ok: false };
+  if (!r.ok) {
+    await tg(env, "sendMessage", {
+      chat_id: chatId, text: body.caption, parse_mode: "HTML",
+      reply_markup: body.reply_markup, link_preview_options: { is_disabled: true },
+    });
+  }
+}
+
+async function runButton(env, d, chatId, i, msg) {
+  const b = (d.buttons || [])[i];
+  if (!b) return show(env, chatId, menuScreen(env, d), msg);
+  switch (b.action) {
+    case "shelf": {
+      const l = shelfList(d, b.arg);
+      return show(env, chatId, listScreen(SHELVES[b.arg] || b.label, l, 0, `s:${b.arg}`), msg);
+    }
+    case "genre": {
+      const gi = (d.genres || []).findIndex((g) => g.name === b.arg);
+      const gb = gi >= 0 ? genreBooks(d, gi) : null;
+      if (!gb) return show(env, chatId, { text: "Такого жанра сейчас нет.", kb: [[menuBtn]] }, msg);
+      return show(env, chatId, listScreen(gb.name, gb.list, 0, `g:${gi}`), msg);
+    }
+    case "genres":
+      return show(env, chatId, genresScreen(d, 0), msg);
+    case "new": {
+      const n = Math.min(Math.max(parseInt(b.arg, 10) || 12, 1), 40);
+      const l = d.books.filter((x) => x.ty !== "wait").slice(0, n);
+      return show(env, chatId, listScreen(b.label.replace(/^\W+\s*/u, "") || "Новинки", l, 0, `n:${i}`), msg);
+    }
+    case "random": {
+      const pool = d.books.filter((x) => x.ty !== "wait");
+      const r = pool[Math.floor(Math.random() * pool.length)];
+      if (r) return sendCard(env, d, chatId, r);
+      return;
+    }
+    case "text":
+      return show(env, chatId, { text: esc(b.arg || ""), kb: [[menuBtn]] }, msg);
+    default:
+      return show(env, chatId, menuScreen(env, d), msg);
+  }
+}
+
+/* ---------------- обработчики обновлений ---------------- */
+
+async function onMessage(env, m) {
+  if (m.chat.type !== "private") return;
+  const d = await data(env);
+
+  // помощник для настройки: переслать сюда пост из канала — бот покажет id канала
+  const fo = m.forward_origin;
+  if (fo && fo.type === "channel") {
+    return tg(env, "sendMessage", {
+      chat_id: m.chat.id, parse_mode: "HTML",
+      text: `ID канала «${esc(fo.chat.title)}»: <code>${fo.chat.id}</code>`,
+    });
+  }
+
+  const acc = await access(env, m.from.id);
+  if (!acc.ok) return show(env, m.chat.id, gateScreen(env, d, acc));
+
+  const text = (m.text || "").trim();
+  if (!text || /^\/(start|menu|help)\b/.test(text)) return show(env, m.chat.id, menuScreen(env, d));
+  if (text.startsWith("/")) return show(env, m.chat.id, menuScreen(env, d));
+
+  const res = search(d, text);
+  if (res.length === 1) return sendCard(env, d, m.chat.id, res[0]);
+  if (!res.length) {
+    return show(env, m.chat.id, {
+      text: `По запросу «${esc(cut(text, 60))}» ничего не нашлось.\n\nПопробуйте часть названия, фамилию автора, цикл или жанр.`,
+      kb: [[menuBtn]],
+    });
+  }
+  // поиск без листания (запрос не помещается в callback_data): до 24 книг одним списком
+  const scr = {
+    text: `<b>Поиск: «${esc(cut(text, 40))}»</b> — ${books(res.length)}` + (res.length > 24 ? "\n<i>Показаны первые 24 — уточните запрос.</i>" : ""),
+    kb: res.slice(0, 24).map((b) => [{ text: cut(`${b.t} — ${b.a}`, 60), callback_data: `k:${b.k}` }]),
+  };
+  scr.kb.push([menuBtn]);
+  return show(env, m.chat.id, scr);
+}
+
+async function onCallback(env, q) {
+  const chatId = q.message ? q.message.chat.id : q.from.id;
+  const data_ = q.data || "";
+  const d = await data(env);
+
+  if (data_ === "noop") return tg(env, "answerCallbackQuery", { callback_query_id: q.id });
+
+  const acc = await access(env, q.from.id);
+  if (!acc.ok) {
+    await tg(env, "answerCallbackQuery", {
+      callback_query_id: q.id,
+      text: data_ === "chk" ? "Подписка пока не найдена. Проверьте оба канала." : "Сначала подпишитесь на каналы",
+      show_alert: data_ === "chk",
+    });
+    return show(env, chatId, gateScreen(env, d, acc), q.message);
+  }
+  await tg(env, "answerCallbackQuery", { callback_query_id: q.id, text: data_ === "chk" ? "Готово! Доступ открыт ✅" : undefined });
+
+  const [kind, a, b] = data_.split(":");
+  switch (kind) {
+    case "chk":
+    case "m":
+      return show(env, chatId, menuScreen(env, d), q.message);
+    case "b":
+      return runButton(env, d, chatId, +a, q.message);
+    case "s":
+      return show(env, chatId, listScreen(SHELVES[a] || "Полка", shelfList(d, a), +b || 0, `s:${a}`), q.message);
+    case "G":
+      return show(env, chatId, genresScreen(d, +a || 0), q.message);
+    case "g": {
+      const gb = genreBooks(d, +a);
+      if (!gb) return show(env, chatId, genresScreen(d, 0), q.message);
+      return show(env, chatId, listScreen(gb.name, gb.list, +b || 0, `g:${a}`, [[{ text: "🗂 Все жанры", callback_data: "G:0" }]]), q.message);
+    }
+    case "n": {
+      const btn = (d.buttons || [])[+a];
+      const n = Math.min(Math.max(parseInt(btn && btn.arg, 10) || 12, 1), 40);
+      const l = d.books.filter((x) => x.ty !== "wait").slice(0, n);
+      return show(env, chatId, listScreen((btn && btn.label.replace(/^\W+\s*/u, "")) || "Новинки", l, +b || 0, `n:${a}`), q.message);
+    }
+    case "k": {
+      const book = d.byKey[a];
+      if (!book) return show(env, chatId, { text: "Эта книга больше не в каталоге.", kb: [[menuBtn]] });
+      return sendCard(env, d, chatId, book);
+    }
+    case "S": {
+      const s = d.seriesByKey[a];
+      if (!s) return show(env, chatId, menuScreen(env, d));
+      return show(env, chatId, listScreen(`Цикл «${s.name}»`, s.list, 0, `S:${a}`));
+    }
+    default:
+      return show(env, chatId, menuScreen(env, d), q.message);
+  }
+}
+
+async function onInline(env, q) {
+  const d = await data(env);
+  const acc = await access(env, q.from.id);
+  if (!acc.ok) {
+    return tg(env, "answerInlineQuery", {
+      inline_query_id: q.id, results: [], cache_time: 0, is_personal: true,
+      button: { text: "🔒 Подпишитесь на каналы, чтобы искать", start_parameter: "subscribe" },
+    });
+  }
+  const query = (q.query || "").trim();
+  const list = (query ? search(d, query) : d.books.filter((b) => b.ty !== "wait")).slice(0, 30);
+  const results = list.map((b) => {
+    const page = `${env.SITE}/knigi/${b.id}/`;
+    let text = `<b>${esc(b.t)}</b>\n${esc(b.a)}${b.y ? ` · ${esc(b.y)}` : ""}\n${BADGE[b.ty] || ""}${b.ty === "wait" && b.eta ? ` — ≈ ${fmtDate(b.eta)}` : ""}`;
+    if (b.ann) text += `\n\n${esc(cut(b.ann, 400))}`;
+    const kb = [];
+    if (b.p) kb.push([{ text: "📖 Пост в канале", url: b.p }]);
+    kb.push([{ text: "🌐 На сайте", url: page }]);
+    return {
+      type: "article",
+      id: b.k,
+      title: b.t,
+      description: `${b.a}${b.y ? ` · ${b.y}` : ""} — ${(BADGE[b.ty] || "").replace(/^\S+\s/, "")}`,
+      thumbnail_url: b.th || undefined,
+      thumbnail_width: 160,
+      thumbnail_height: 240,
+      input_message_content: {
+        message_text: text,
+        parse_mode: "HTML",
+        link_preview_options: { url: page, prefer_large_media: true, show_above_text: false },
+      },
+      reply_markup: { inline_keyboard: kb },
+    };
+  });
+  return tg(env, "answerInlineQuery", {
+    inline_query_id: q.id, results, cache_time: 60, is_personal: true,
+    button: { text: "📚 Открыть бота", start_parameter: "menu" },
+  });
+}
+
+async function onJoinRequest(env, r) {
+  if (String(r.chat.id) !== String(env.PRIVATE_CHANNEL_ID)) return;
+  const uid = r.from.id;
+  const chatForMsg = r.user_chat_id || uid;
+  if (await isMember(env, env.MAIN_CHANNEL, uid)) {
+    await tg(env, "approveChatJoinRequest", { chat_id: r.chat.id, user_id: uid });
+    await tg(env, "sendMessage", {
+      chat_id: chatForMsg, parse_mode: "HTML",
+      text: `✅ Заявка в «${esc(r.chat.title)}» одобрена.\n\nТеперь вам доступен каталог: нажмите /start.`,
+    });
+    return;
+  }
+  await tg(env, "declineChatJoinRequest", { chat_id: r.chat.id, user_id: uid });
+  const d = await data(env).catch(() => null);
+  const ch = (d && d.channel) || {};
+  const kb = [];
+  if (ch.url) kb.push([{ text: "📢 Подписаться на основной канал", url: ch.url }]);
+  if (env.PRIVATE_INVITE) kb.push([{ text: "🔒 Отправить заявку снова", url: env.PRIVATE_INVITE }]);
+  await tg(env, "sendMessage", {
+    chat_id: chatForMsg, parse_mode: "HTML",
+    text: `Чтобы вступить в «${esc(r.chat.title)}», сначала подпишитесь на основной канал${ch.name ? ` «${esc(ch.name)}»` : ""}, а затем отправьте заявку ещё раз — она одобрится автоматически.`,
+    reply_markup: { inline_keyboard: kb },
+  });
+}
+
+/* ---------------- настройка ---------------- */
+
+async function setup(env, origin) {
+  const out = [];
+  const add = (ok, t) => out.push(`<li>${ok ? "✅" : "❌"} ${esc(t)}</li>`);
+  const me = await tg(env, "getMe");
+  add(me.ok, me.ok ? `Бот: @${me.result.username}` : `Ключ бота не подходит: ${me.description}`);
+  if (!me.ok) return out;
+  const wh = await tg(env, "setWebhook", {
+    url: `${origin}/tg`,
+    secret_token: env.WEBHOOK_SECRET,
+    allowed_updates: ["message", "callback_query", "inline_query", "chat_join_request"],
+    drop_pending_updates: true,
+  });
+  add(wh.ok, wh.ok ? "Адрес бота подключён (webhook)" : `Webhook: ${wh.description}`);
+  const cmd = await tg(env, "setMyCommands", { commands: [{ command: "start", description: "Меню каталога" }] });
+  add(cmd.ok, "Команда /start");
+  const mb = await tg(env, "setChatMenuButton", {
+    menu_button: { type: "web_app", text: "Каталог", web_app: { url: `${env.SITE}/` } },
+  });
+  add(mb.ok, "Кнопка «Каталог» (сайт внутри Telegram)");
+  for (const [name, chat] of [["основном канале", env.MAIN_CHANNEL], ["закрытом канале", env.PRIVATE_CHANNEL_ID]]) {
+    if (!chat) { add(false, `Не задан ${name === "основном канале" ? "MAIN_CHANNEL" : "PRIVATE_CHANNEL_ID"}`); continue; }
+    const r = await tg(env, "getChatMember", { chat_id: chat, user_id: me.result.id });
+    const isAdm = r.ok && ["administrator", "creator"].includes(r.result.status);
+    add(isAdm, isAdm ? `Бот — администратор в ${name}` : `Бот не администратор в ${name} (${r.description || r.result && r.result.status})`);
+    if (isAdm && chat === env.PRIVATE_CHANNEL_ID) {
+      add(!!r.result.can_invite_users, r.result.can_invite_users ? "Бот может одобрять заявки в закрытый канал" : "Дайте боту право «Пригласительные ссылки» в закрытом канале");
+    }
+  }
+  add(!!env.PRIVATE_INVITE, env.PRIVATE_INVITE ? "Ссылка-приглашение в закрытый канал задана" : "Не задана PRIVATE_INVITE");
+  try { const d = await data(env); add(true, `Каталог загружен: ${books(d.books.length)}`); }
+  catch (e) { add(false, `Каталог не загрузился: ${e.message}`); }
+  return out;
+}
+
+/* ---------------- вход ---------------- */
+
+export default {
+  async fetch(request, env, ctx) {
+    const url = new URL(request.url);
+
+    if (url.pathname === "/tg" && request.method === "POST") {
+      if (request.headers.get("x-telegram-bot-api-secret-token") !== env.WEBHOOK_SECRET) {
+        return new Response("forbidden", { status: 403 });
+      }
+      const u = await request.json().catch(() => null);
+      if (!u) return new Response("ok");
+      const job = (async () => {
+        try {
+          if (u.message) await onMessage(env, u.message);
+          else if (u.callback_query) await onCallback(env, u.callback_query);
+          else if (u.inline_query) await onInline(env, u.inline_query);
+          else if (u.chat_join_request) await onJoinRequest(env, u.chat_join_request);
+        } catch (e) {
+          console.log("update failed", e && e.stack || e);
+        }
+      })();
+      ctx.waitUntil(job);
+      return new Response("ok");
+    }
+
+    if (url.pathname === "/setup") {
+      if (!env.WEBHOOK_SECRET || url.searchParams.get("key") !== env.WEBHOOK_SECRET) {
+        return new Response("Нужен параметр ?key=… (значение WEBHOOK_SECRET)", { status: 403, headers: { "content-type": "text/plain; charset=utf-8" } });
+      }
+      const items = await setup(env, url.origin);
+      return new Response(`<!doctype html><meta charset="utf-8"><title>Booknix bot</title><body style="font:16px system-ui;max-width:640px;margin:40px auto;padding:0 16px"><h1>Booknix — проверка бота</h1><ul style="line-height:1.8">${items.join("")}</ul><p>Если всё ✅ — откройте бота в Telegram и нажмите «Запустить».</p></body>`,
+        { headers: { "content-type": "text/html; charset=utf-8" } });
+    }
+
+    return new Response("Booknix bot is running", { headers: { "content-type": "text/plain; charset=utf-8" } });
+  },
+};

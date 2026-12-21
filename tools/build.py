@@ -374,6 +374,61 @@ def item_list(name, items):
 
 # ---------- сборка ----------
 
+BOT_DEFAULT = {
+    "welcome": "Привет! Это каталог канала «{name}»: мои переводы зарубежной фантастики и фэнтези, "
+               "рекомендации и книги, которые скоро выйдут в переводе.",
+    "buttons": [
+        {"label": "📚 Мои переводы", "action": "shelf", "arg": "translation"},
+        {"label": "⏳ Скоро выйдут", "action": "shelf", "arg": "wait"},
+        {"label": "⭐ Рекомендации", "action": "shelf", "arg": "rec"},
+        {"label": "🔥 Новинки", "action": "new", "arg": "12"},
+        {"label": "🗂 Жанры", "action": "genres", "arg": ""},
+        {"label": "🎲 Случайная книга", "action": "random", "arg": ""},
+        {"label": "📖 Открыть каталог", "action": "catalog", "arg": ""},
+    ],
+}
+
+
+def thumb(b):
+    """Маленькая JPEG-обложка для inline-поиска в Telegram (WebP он там не принимает)."""
+    if not b.get("cover"):
+        return ""
+    src = PUB / b["cover"].lstrip("/")
+    out = PUB / "thumbs" / f"{b['id']}.jpg"
+    out.parent.mkdir(exist_ok=True)
+    if src.exists() and (not out.exists() or out.stat().st_mtime < src.stat().st_mtime):
+        Image.open(src).convert("RGB").resize((160, 240), Image.LANCZOS).save(out, "JPEG", quality=80)
+    return f"{BASE}/thumbs/{b['id']}.jpg" if out.exists() else ""
+
+
+def write_bot_json(books, settings, counts, gslug, og_urls):
+    """Каталог для Telegram-бота (bot/worker.js читает его с сайта)."""
+    cfg = settings.get("bot") or {}
+    buttons = [x for x in (cfg.get("buttons") or BOT_DEFAULT["buttons"]) if str(x.get("label", "")).strip()]
+    welcome = (cfg.get("welcome") or BOT_DEFAULT["welcome"]).replace("{name}", settings.get("channelName", ""))
+    out = []
+    ids = set()
+    for b in books:  # уже по порядку «новое сверху»
+        ids.add(b["id"])
+        out.append({k: v for k, v in {
+            "id": b["id"], "t": b["title"], "a": b["author"], "y": clean(b.get("year")), "ty": b["type"],
+            "eta": b.get("eta") if b["type"] == "wait" else "", "ser": clean(b.get("series")),
+            "sn": clean(b.get("seriesNo")), "g": b.get("genres") or [], "p": clean(b.get("post")),
+            "o": clean(b.get("origTitle")), "oa": clean(b.get("origAuthor")),
+            "ann": short(og.first_paragraph(b.get("annotation")), 700),
+            "img": og_urls.get(b["id"], ""), "th": thumb(b),
+        }.items() if v not in ("", [], None)})
+    for f in (PUB / "thumbs").glob("*.jpg"):
+        if f.stem not in ids:
+            f.unlink()
+    genres = [{"name": g, "n": counts[g]} for g in sorted(gslug, key=lambda g: (-counts[g], g))]
+    data = {"v": 1, "site": BASE, "welcome": welcome, "buttons": buttons, "genres": genres,
+            "channel": {"name": settings.get("channelName", ""), "url": settings.get("channelUrl", ""),
+                        "contact": settings.get("contact", "")},
+            "books": out}
+    (PUB / "bot.json").write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+
+
 def main():
     global STYLE_URL, GA_HEAD
     books = json.loads((ROOT / "data/books.json").read_text(encoding="utf-8"))
@@ -390,6 +445,7 @@ def main():
     books.sort(key=lambda b: -(b.get("added") or 0))
     pages = {}  # url -> (html, image) — для sitemap
 
+    og_urls = {}
     counts = Counter(g for b in books if b["type"] != "wait" for g in b.get("genres") or [])
     gslug = {g: slugify(g) for g, n in counts.items() if n >= GENRE_MIN}
     gtitles = {g: genre_title(g, counts[g]) for g in gslug}
@@ -440,6 +496,7 @@ def main():
         path = f"/knigi/{b['id']}/"
         url = BASE + path
         img = og_image(b)
+        og_urls[b["id"]] = img
         images[path] = (BASE + b["cover"] if b.get("cover") else img, f"Обложка книги «{b['title']}» — {b['author']}")
         ld = [book_jsonld(b, url, img, settings),
               crumbs((SITE_NAME, BASE + "/"), (SHELVES[b["type"]], BASE + "/#" + {"translation": "translations",
@@ -477,6 +534,8 @@ def main():
                                        canonical="", og_img=home_og, og_type="website",
                                        jsonld={"@context": "https://schema.org", "@type": "WebPage"},
                                        body=nf, scripts="", robots="noindex"), encoding="utf-8")
+
+    write_bot_json(books, settings, counts, gslug, og_urls)
 
     # старые превью удаляем
     for f in (PUB / "og").glob("*.jpg"):
