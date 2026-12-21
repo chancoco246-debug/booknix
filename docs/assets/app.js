@@ -74,23 +74,25 @@ function render(){
     if(ui.view==="list") body=row("translations","Мои переводы",all.filter(function(b){return b.type==="translation";}))+row("wait","Лист ожидания",all.filter(function(b){return b.type==="wait";}).sort(function(a,b){return (a.eta||"9999")<(b.eta||"9999")?-1:1;}))+row("rec","Рекомендации",all.filter(function(b){return b.type==="rec";}));
     else body=row("new","Новое на Booknix",all.filter(function(b){return b.type!=="wait";}).slice(0,12))+row("translations","Мои переводы",all.filter(function(b){return b.type==="translation";}))+row("wait","Лист ожидания",all.filter(function(b){return b.type==="wait";}).sort(function(a,b){return (a.eta||"9999")<(b.eta||"9999")?-1:1;}))+row("rec","Рекомендации",all.filter(function(b){return b.type==="rec";}))+gl.map(function(g,i){return row("g"+i,gLink(g),all.filter(function(b){return b.type!=="wait"&&(b.genres||[]).indexOf(g)>=0;}));}).join("");
   }
+  if(ui.tg&&!ui.q&&!ui.genre&&ui.tab!=="home")body=tgBody(all);
   var searchVal=ui.q;
   var keep={};['.sheet-card'].forEach(function(q){var el=app.querySelector(q);if(el)keep[q]=el.scrollTop;});
   app.innerHTML='<div class="bx-bar"><a class="bx-logo" href="/" data-home="1">BOOK<span>NIX</span></a><nav class="bx-nav"><a href="/#translations" data-anchor="translations">Переводы</a><a href="/#rec" data-anchor="rec">Рекомендации</a><a href="/#wait" data-anchor="wait">Лист ожидания</a><a href="/#about" data-anchor="about">О канале</a></nav><label class="bx-search"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-4-4" stroke="currentColor" stroke-width="2"/></svg><input id="bx-q" type="search" placeholder="Книга или автор" aria-label="Поиск по книгам" value="'+esc(searchVal)+'"></label><button class="bx-theme bx-view" data-view-toggle="1" aria-label="'+(ui.view==="list"?"Показать обложками":"Показать списком")+'" title="'+(ui.view==="list"?"Обложками":"Списком")+'">'+(ui.view==="list"?'<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7.5" height="7.5" rx="1.5" fill="currentColor"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.5" fill="currentColor"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5" fill="currentColor"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5" fill="currentColor"/></svg>':'<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M8 6h13M8 12h13M8 18h13"/><circle cx="3.6" cy="6" r="1.5" fill="currentColor"/><circle cx="3.6" cy="12" r="1.5" fill="currentColor"/><circle cx="3.6" cy="18" r="1.5" fill="currentColor"/></svg>')+'</button><button class="bx-theme" data-theme-toggle="1" aria-label="Переключить светлую и тёмную тему" title="Светлая / тёмная тема"><svg class="i-moon" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M20.5 14.6A8.5 8.5 0 0 1 9.4 3.5a.6.6 0 0 0-.8-.7A9.7 9.7 0 1 0 21.2 15.4a.6.6 0 0 0-.7-.8z"/></svg><svg class="i-sun" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5" fill="currentColor"/><path stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></svg></button><a class="btn btn-amber btn-sm bx-tg" href="'+esc(safeUrl(s.channelUrl))+'" target="_blank" rel="noopener">'+TG+'<span class="lbl">Канал</span></a></div>'
-   +'<div id="top"></div>'+(ui.q||ui.genre||ui.view==="list"?'':heroHtml())
+   +'<div id="top"></div>'+(ui.q||ui.genre||ui.view==="list"||(ui.tg&&ui.tab!=="home")?'':heroHtml())
    +'<div class="filters" role="toolbar" aria-label="Жанры"><a class="chip" href="/" data-genre=""'+(!ui.genre?' aria-current="page"':'')+'>Все жанры</a>'+gVis.map(function(g){return '<a class="chip" href="'+genreUrl(g)+'" data-genre="'+esc(g)+'"'+(ui.genre===g?' aria-current="page"':'')+'>'+esc(g)+'<span class="n">'+genres[g]+'</span></a>';}).join("")+(gl.length>GSHOW+1?'<button class="chip more-g" data-gmore="1" aria-expanded="'+(!!ui.gAll)+'">'+(ui.gAll?'Свернуть ▴':'Ещё '+(gl.length-GSHOW)+' ▾')+'</button>':'')+'</div>'
    +body
    +'<section class="about" id="about"><div><div class="eyebrow">Telegram-канал</div><h2>'+esc(s.channelName)+'</h2><p>'+esc(s.about)+'</p><p>Полные книги лежат на закрытой Книжной полке. Чтобы попасть туда, напишите «Хочу доступ» в комментариях к любому посту — приглашение придёт в личные сообщения.</p></div><a class="btn btn-amber" href="'+esc(safeUrl(s.channelUrl))+'" target="_blank" rel="noopener">'+TG+'Подписаться</a></section>'
    +'<footer><span>Booknix — витрина канала '+esc(s.channelName)+'</span><span>Связь: '+esc(s.contact)+'</span><button class="cookie-link" data-cookies="1">Настройки cookie</button></footer>'
-   +(ui.openId?sheetHtml():'');
+   +(ui.tg?tgBar():'')+(ui.openId?sheetHtml():'');
   if(ui.resetSheet){delete keep['.sheet-card'];ui.resetSheet=false;}Object.keys(keep).forEach(function(q){var el=app.querySelector(q);if(el)el.scrollTop=keep[q];});
   if(document.activeElement===null||ui.focusSearch){var i=document.getElementById("bx-q");if(ui.focusSearch&&i){i.focus();i.setSelectionRange(i.value.length,i.value.length);}}
   ui.focusSearch=false;
+  if(ui.tg)tgSync();
 }
 function find(id){for(var i=0;i<state.books.length;i++){if(state.books[i].id===id) return state.books[i];}return null;}
 function sheetHtml(){
   var b=find(ui.openId);if(!b) return "";
-  return '<div class="sheet" data-close="1"><div class="sheet-card" role="dialog" aria-modal="true" aria-label="'+esc(b.title)+'"><button class="x" data-close="1" aria-label="Закрыть">×</button><div class="sheet-top"><div>'+cover(b,200)+'</div><div>'+badge(b.type)+'<h2>'+esc(b.title)+'</h2><p class="by">'+esc(b.author)+(b.series?' — '+seriesLabel(b):'')+'</p>'+origLine(b)+'<p class="meta">'+[esc(b.origin)].concat((b.genres||[]).map(gLink)).filter(Boolean).join(' · ')+'</p>'+etaLine(b)+annHtml(b)+(b.note?'<p class="note'+(b.type==="rec"?' rec':'')+'"><b>'+(b.type==="rec"?'Рекомендация':'От переводчика')+'</b>'+esc(b.note)+'</p>':'')+'<a class="btn btn-amber" href="'+esc(link(b))+'" target="_blank" rel="noopener">'+TG+(b.type==="translation"?'Читать перевод в Telegram':(b.type==="progress"||b.type==="wait")?'Следить за переводом':'Найти в Telegram')+'</a></div></div>'+seriesBlock(b)+'<div class="access"><strong>Как получить книгу.</strong> Откройте пост в канале и напишите в комментариях «Хочу доступ» — пришлю приглашение на закрытую Книжную полку, где лежат все файлы.</div></div></div>';
+  return '<div class="sheet" data-close="1"><div class="sheet-card" role="dialog" aria-modal="true" aria-label="'+esc(b.title)+'"><button class="x" data-close="1" aria-label="Закрыть">×</button><div class="sheet-top"><div>'+cover(b,200)+'</div><div>'+badge(b.type)+'<h2>'+esc(b.title)+'</h2><p class="by">'+esc(b.author)+(b.series?' — '+seriesLabel(b):'')+'</p>'+origLine(b)+'<p class="meta">'+[esc(b.origin)].concat((b.genres||[]).map(gLink)).filter(Boolean).join(' · ')+'</p>'+etaLine(b)+(ui.tg?tgActs(b):'')+annHtml(b)+(b.note?'<p class="note'+(b.type==="rec"?' rec':'')+'"><b>'+(b.type==="rec"?'Рекомендация':'От переводчика')+'</b>'+esc(b.note)+'</p>':'')+'<a class="btn btn-amber" href="'+esc(link(b))+'" target="_blank" rel="noopener">'+TG+(b.type==="translation"?'Читать перевод в Telegram':(b.type==="progress"||b.type==="wait")?'Следить за переводом':'Найти в Telegram')+'</a></div></div>'+seriesBlock(b)+'<div class="access"><strong>Как получить книгу.</strong> Откройте пост в канале и напишите в комментариях «Хочу доступ» — пришлю приглашение на закрытую Книжную полку, где лежат все файлы.</div></div></div>';
 }
 
 /* ---------- events ---------- */
@@ -100,7 +102,7 @@ document.addEventListener("click",function(e){
   var ds=t.dataset;
   if((ds.open!==undefined||ds.home!==undefined||ds.anchor!==undefined||ds.genre!==undefined)&&(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey||e.button>0))return;
   if(ds.close!==undefined){if(e.target===t||t.classList.contains("x")){closeSheet();}return;}
-  if(ds.home!==undefined){e.preventDefault();ui.q="";ui.genre="";ui.openId=null;go("/");render();window.scrollTo(0,0);return;}
+  if(ds.home!==undefined){e.preventDefault();ui.tab="home";ui.q="";ui.genre="";ui.openId=null;go("/");render();window.scrollTo(0,0);return;}
   if(ds.anchor!==undefined){e.preventDefault();var wasFiltered=ui.q||ui.genre||ui.openId;ui.q="";ui.genre="";ui.openId=null;go("/");if(wasFiltered)render();var el=document.getElementById(ds.anchor);if(el)el.scrollIntoView({behavior:"smooth"});return;}
   if(ds.gmore!==undefined){ui.gAll=!ui.gAll;render();return;}
   if(ds.more!==undefined){ui.annOpen=ui.annOpen===ui.openId?null:ui.openId;render();return;}
@@ -109,14 +111,61 @@ document.addEventListener("click",function(e){
   if(ds.genre!==undefined){e.preventDefault();ui.genre=ds.genre;ui.q="";ui.openId=null;go(ds.genre?genreUrl(ds.genre):"/");render();window.scrollTo(0,0);return;}
   if(ds.hero!==undefined){ui.hero=+ds.hero;stopRotate();render();return;}
 });
-/* сайт внутри Telegram (мини-приложение): разворачиваем окно, берём тему Telegram, ссылки t.me открываем в самом Telegram */
-(function(){var inTg=/tgWebApp/.test(location.hash);try{if(inTg)sessionStorage.setItem("bx-tg","1");else inTg=sessionStorage.getItem("bx-tg")==="1";}catch(x){}
-  if(!inTg)return;var sc=document.createElement("script");sc.src="https://telegram.org/js/telegram-web-app.js";
-  sc.onload=function(){var W=window.Telegram&&window.Telegram.WebApp;if(!W)return;try{W.ready();W.expand();}catch(x){}
-    var st=null;try{st=localStorage.getItem("bx-theme");}catch(x){}
-    if(st!=="light"&&st!=="dark"&&W.colorScheme){document.documentElement.setAttribute("data-theme",W.colorScheme==="light"?"light":"dark");}
-    document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest('a[href^="https://t.me/"]');if(!a)return;e.preventDefault();e.stopPropagation();try{W.openTelegramLink(a.href);}catch(x){location.href=a.href;}},true);};
-  document.head.appendChild(sc);})();
+/* ---------- сайт внутри Telegram (мини-приложение) ---------- */
+ui.tab="home";ui.fav=[];
+ui.tg=(function(){var t=/tgWebApp/.test(location.hash);try{if(t)sessionStorage.setItem("bx-tg","1");else t=sessionStorage.getItem("bx-tg")==="1";}catch(x){}return t;})();
+var TGW=null;
+function fKey(id){return hash(String(id)).toString(36);}
+function isFav(id){return ui.fav.indexOf(fKey(id))>=0;}
+function favSave(){var v=ui.fav.join(",");try{localStorage.setItem("bx-fav",v);}catch(x){}try{if(TGW&&TGW.CloudStorage)TGW.CloudStorage.setItem("fav",v);}catch(x){}}
+function toggleFav(id){var k=fKey(id),i=ui.fav.indexOf(k);if(i>=0)ui.fav.splice(i,1);else ui.fav.unshift(k);favSave();try{TGW.HapticFeedback.impactOccurred("light");}catch(x){}render();}
+var IC={home:'<path d="M3 11 12 4l9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>',
+ search:'<circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+ genres:'<rect x="3.5" y="3.5" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/>',
+ fav:'<path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>',
+ favOn:'<path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>',
+ share:'<path d="M12 3v12M7 8l5-5 5 5M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>'};
+function ic(n){return '<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">'+IC[n]+'</svg>';}
+function tgBar(){var cur=ui.q?"search":ui.tab;function b(t,l){return '<button data-tab="'+t+'"'+(cur===t?' aria-current="page"':'')+'>'+ic(t)+'<span>'+l+'</span>'+(t==="fav"&&ui.fav.length?'<i>'+ui.fav.length+'</i>':'')+'</button>';}
+  return '<nav class="tg-tabs" aria-label="Разделы">'+b("home","Главная")+b("search","Поиск")+b("genres","Жанры")+b("fav","Хочу прочитать")+'</nav>';}
+function tgBody(all){
+  if(ui.tab==="genres"){var c={};all.forEach(function(b){if(b.type==="wait")return;(b.genres||[]).forEach(function(g){c[g]=(c[g]||0)+1;});});
+    var gs=Object.keys(c).filter(function(g){return c[g]>=2;}).sort(function(a,b){return (c[b]-c[a])||a.localeCompare(b,"ru");});
+    return '<section class="row"><div class="row-head"><h2>Жанры</h2><span class="count">'+gs.length+'</span></div><ul class="tg-genres">'+gs.map(function(g){return '<li><a href="'+genreUrl(g)+'" data-genre="'+esc(g)+'">'+esc(g)+'<span>'+c[g]+'</span></a></li>';}).join("")+'</ul></section>';}
+  var list=ui.fav.map(function(k){for(var i=0;i<all.length;i++)if(fKey(all[i].id)===k)return all[i];return null;}).filter(Boolean);
+  return '<section class="row"><div class="row-head"><h2>Хочу прочитать</h2><span class="count">'+list.length+'</span></div>'+(list.length?(ui.view==="list"?blist(list,true):'<div class="grid">'+list.map(card).join("")+'</div>'):'<p class="empty">Здесь пока пусто. Откройте книгу и нажмите «♡ Хочу прочитать» — список сохранится в вашем Telegram и будет виден на всех устройствах.</p>')+'</section>';}
+function tgActs(b){var on=isFav(b.id);return '<div class="tg-acts"><button class="btn '+(on?'btn-amber':'btn-ghost')+'" data-fav="'+esc(b.id)+'" aria-pressed="'+on+'">'+ic(on?"favOn":"fav")+(on?'В списке «Хочу прочитать»':'Хочу прочитать')+'</button><button class="btn btn-ghost" data-share="'+esc(b.id)+'">'+ic("share")+'Поделиться</button></div>';}
+function tgBack(){if(ui.openId){closeSheet();return;}if(ui.q){ui.q="";render();return;}if(ui.genre){ui.genre="";go("/");render();window.scrollTo(0,0);return;}ui.tab="home";render();window.scrollTo(0,0);}
+function tgMain(){var b=ui.openId&&find(ui.openId),u=b&&link(b);if(u){if(/^https:\/\/t\.me\//.test(u))TGW.openTelegramLink(u);else TGW.openLink(u);}}
+function tgSync(){var W=TGW;if(!W)return;document.documentElement.classList.toggle("tg-sub",ui.tab!=="home"&&!ui.q&&!ui.genre);
+  try{if(ui.openId||ui.q||ui.genre||ui.tab!=="home")W.BackButton.show();else W.BackButton.hide();}catch(x){}
+  try{var b=ui.openId&&find(ui.openId);if(b&&link(b)){W.MainButton.setParams({text:b.type==="translation"?"Читать перевод в канале":(b.type==="progress"||b.type==="wait")?"Следить за переводом":"Открыть пост в канале",is_visible:true,is_active:true});}else W.MainButton.hide();}catch(x){}}
+function tgColors(){if(!TGW)return;var c=document.documentElement.getAttribute("data-theme")==="light"?"#f5f0e6":"#0b0f15";try{TGW.setHeaderColor(c);TGW.setBackgroundColor(c);if(TGW.setBottomBarColor)TGW.setBottomBarColor(c);}catch(x){}}
+if(ui.tg){
+  document.documentElement.classList.add("tg");
+  try{ui.fav=(localStorage.getItem("bx-fav")||"").split(",").filter(Boolean);}catch(x){}
+  var sc=document.createElement("script");sc.src="https://telegram.org/js/telegram-web-app.js";
+  sc.onload=function(){var W=window.Telegram&&window.Telegram.WebApp;if(!W)return;TGW=W;
+    try{W.ready();W.expand();}catch(x){}
+    try{if(W.isVersionAtLeast("7.7"))W.disableVerticalSwipes();}catch(x){}
+    function theme(){var st=null;try{st=localStorage.getItem("bx-theme");}catch(x){}if(st!=="light"&&st!=="dark"&&W.colorScheme)document.documentElement.setAttribute("data-theme",W.colorScheme==="light"?"light":"dark");tgColors();}
+    theme();try{W.onEvent("themeChanged",theme);}catch(x){}
+    try{new MutationObserver(tgColors).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});}catch(x){}
+    try{W.BackButton.onClick(tgBack);W.MainButton.onClick(tgMain);}catch(x){}
+    try{if(W.CloudStorage&&W.isVersionAtLeast("6.9"))W.CloudStorage.getItem("fav",function(err,v){if(err||v==null)return;var a=String(v).split(",").filter(Boolean);
+      if(!a.length&&ui.fav.length){favSave();return;}ui.fav=a;try{localStorage.setItem("bx-fav",v);}catch(x){}render();});}catch(x){}
+    document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest('a[href^="https://t.me/"]');if(!a)return;e.preventDefault();e.stopPropagation();try{W.openTelegramLink(a.href);}catch(x){location.href=a.href;}},true);
+    tgSync();};
+  document.head.appendChild(sc);
+  document.addEventListener("click",function(e){var t=e.target.closest("[data-tab],[data-fav],[data-share]");if(!t)return;var d=t.dataset;
+    if(d.fav!==undefined){toggleFav(d.fav);return;}
+    if(d.share!==undefined){var b=find(d.share);if(!b)return;var u="https://booknix.net"+bookUrl(b.id),tx="«"+b.title+"» — "+b.author;
+      try{TGW.openTelegramLink("https://t.me/share/url?url="+encodeURIComponent(u)+"&text="+encodeURIComponent(tx));}catch(x){location.href=u;}return;}
+    try{TGW.HapticFeedback.selectionChanged();}catch(x){}
+    var tab=d.tab;ui.openId=null;
+    if(tab==="search"){ui.tab="home";ui.genre="";go("/");render();window.scrollTo(0,0);var i=document.getElementById("bx-q");if(i){i.focus();}return;}
+    ui.tab=tab;ui.q="";ui.genre="";go("/");render();window.scrollTo(0,0);});
+}
 document.addEventListener("click",function(e){
   if(!e.target.closest("[data-view-toggle]"))return;
   ui.view=ui.view==="list"?"grid":"list";try{localStorage.setItem("bx-view",ui.view);}catch(x){}

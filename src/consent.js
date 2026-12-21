@@ -19,5 +19,6 @@ document.addEventListener("click",function(e){
   var v=t.dataset.ck;set(v);hide();
   gtag("consent","update",{analytics_storage:v==="yes"?"granted":"denied"});
 });
-var c=get();if(c!=="yes"&&c!=="no")show();
+var inTg=/tgWebApp/.test(location.hash);try{inTg=inTg||sessionStorage.getItem("bx-tg")==="1";}catch(e){}
+var c=get();if(!inTg&&c!=="yes"&&c!=="no")show();
 })();
