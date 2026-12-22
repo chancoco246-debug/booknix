@@ -320,6 +320,36 @@ async function runButton(env, d, chatId, i, msg) {
   }
 }
 
+/* команды из кнопки «Меню» слева от поля ввода */
+const COMMANDS = [
+  ["start", "Главное меню"],
+  ["catalog", "Открыть каталог"],
+  ["translations", "Мои переводы"],
+  ["wait", "Скоро выйдут"],
+  ["rec", "Рекомендации"],
+  ["new", "Новинки"],
+  ["genres", "Жанры"],
+  ["random", "Случайная книга"],
+];
+async function runCommand(env, d, chatId, cmd) {
+  const shelf = { translations: "translation", wait: "wait", rec: "rec" }[cmd];
+  if (shelf) return show(env, chatId, listScreen(SHELVES[shelf], shelfList(d, shelf), 0, `s:${shelf}`));
+  if (cmd === "catalog") {
+    return show(env, chatId, {
+      text: "<b>Каталог Booknix</b>\n\nВсе книги с обложками, поиском и жанрами — прямо в Telegram.",
+      kb: [[{ text: "📖 Открыть каталог", web_app: { url: `${env.SITE}/` } }], [menuBtn]],
+    });
+  }
+  if (cmd === "new") return show(env, chatId, listScreen("Новинки", d.books.filter((x) => x.ty !== "wait").slice(0, 12), 0, "n:-1"));
+  if (cmd === "genres") return show(env, chatId, genresScreen(d, 0));
+  if (cmd === "random") {
+    const pool = d.books.filter((x) => x.ty !== "wait");
+    const r = pool[Math.floor(Math.random() * pool.length)];
+    if (r) return sendCard(env, d, chatId, r);
+  }
+  return show(env, chatId, menuScreen(env, d));
+}
+
 /* ---------------- обработчики обновлений ---------------- */
 
 async function onMessage(env, m) {
@@ -339,8 +369,8 @@ async function onMessage(env, m) {
   if (!acc.ok) return show(env, m.chat.id, gateScreen(env, d, acc));
 
   const text = (m.text || "").trim();
-  if (!text || /^\/(start|menu|help)\b/.test(text)) return show(env, m.chat.id, menuScreen(env, d));
-  if (text.startsWith("/")) return show(env, m.chat.id, menuScreen(env, d));
+  if (!text) return show(env, m.chat.id, menuScreen(env, d));
+  if (text.startsWith("/")) return runCommand(env, d, m.chat.id, text.slice(1).split(/[\s@]/)[0].toLowerCase());
 
   const res = search(d, text);
   if (res.length === 1) return sendCard(env, d, m.chat.id, res[0]);
@@ -494,12 +524,10 @@ async function setup(env, origin) {
     drop_pending_updates: true,
   });
   add(wh.ok, wh.ok ? "Адрес бота подключён (webhook)" : `Webhook: ${wh.description}`);
-  const cmd = await tg(env, "setMyCommands", { commands: [{ command: "start", description: "Меню каталога" }] });
-  add(cmd.ok, "Команда /start");
-  const mb = await tg(env, "setChatMenuButton", {
-    menu_button: { type: "web_app", text: "Каталог", web_app: { url: `${env.SITE}/` } },
-  });
-  add(mb.ok, "Кнопка «Каталог» (сайт внутри Telegram)");
+  const cmd = await tg(env, "setMyCommands", { commands: COMMANDS.map(([command, description]) => ({ command, description })) });
+  add(cmd.ok, "Команды в кнопке «Меню»");
+  const mb = await tg(env, "setChatMenuButton", { menu_button: { type: "commands" } });
+  add(mb.ok, "Кнопка «Меню» слева внизу");
   for (const [name, chat] of [["основном канале", env.MAIN_CHANNEL], ["закрытом канале", env.PRIVATE_CHANNEL_ID]]) {
     if (!chat) { add(false, `Не задан ${name === "основном канале" ? "MAIN_CHANNEL" : "PRIVATE_CHANNEL_ID"}`); continue; }
     const r = await tg(env, "getChatMember", { chat_id: chat, user_id: me.result.id });
