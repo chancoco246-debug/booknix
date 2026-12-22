@@ -108,7 +108,7 @@ const html = await s.text();
 check(s.status === 200 && !html.includes("❌"), "страница /setup — всё ✅");
 check(calls.some((c) => c.method === "setWebhook" && c.body.url === "https://bot.example/tg"), "setup ставит webhook");
 check(calls.some((c) => c.method === "setChatMenuButton" && c.body.menu_button.type === "commands"), "слева внизу — кнопка «Меню»");
-check(calls.some((c) => c.method === "setMyCommands" && c.body.commands.length === 8), "8 команд в меню");
+check(calls.some((c) => c.method === "setMyCommands" && c.body.commands.length === 9), "9 команд в меню");
 r = await send(msg(1, "/translations"));
 check(/Мои переводы/.test(r.calls[0].body.text), "/translations — полка переводов");
 r = await send(msg(1, "/catalog"));
@@ -117,6 +117,8 @@ r = await send(msg(1, "/random"));
 check(r.calls[0].method === "sendPhoto", "/random — карточка книги");
 r = await send(msg(1, "/new"));
 check(/Новинки/.test(r.calls[0].body.text) && cbOk(r.calls[0]), "/new — новинки");
+r = await send(msg(1, "/uncensored"));
+check(/Без цензуры/.test(r.calls[0].body.text) && kbAll(r.calls[0]).some((b) => /Царь Скорбь/.test(b.text)), "/uncensored — полка «Без цензуры»");
 r = await send(msg(3, "/genres"));
 check(/подписчикам/.test(r.calls[0].body.text), "команда без подписки — экран подписки");
 

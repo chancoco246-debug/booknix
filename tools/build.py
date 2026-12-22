@@ -308,8 +308,29 @@ def home_static(books, settings, gslug, counts):
         items = [b for b in books if b["type"] == t]
         if items:
             out.append(f"<h2>{SHELVES[t]}</h2><ul>" + "".join(book_li(b) for b in items) + "</ul>")
+    unc = [b for b in books if is_unc(b)]
+    if unc:
+        out.append('<h2><a href="/bez-cenzury/">Без цензуры</a></h2><ul>' + "".join(book_li(b) for b in unc) + "</ul>")
     out.append("<h2>Жанры</h2>" + genre_links(gslug, counts))
     out.append(f'<p><a href="{e(settings["channelUrl"])}">Telegram-канал {e(settings["channelName"])}</a></p></main>')
+    return "".join(out)
+
+
+UNC_TITLE = "Без цензуры: полные версии книг — фантастика и фэнтези | Booknix"
+UNC_INTRO = "Полные версии книг — без сокращений и вырезанных фрагментов."
+
+
+def is_unc(b):
+    return bool(b.get("uncensored")) or bool(re.search(r"без\s+цензуры", b.get("title") or "", re.I))
+
+
+def unc_static(items, gslug, counts):
+    out = [f'<main class="seo"><nav><a href="/">Booknix</a> › Без цензуры</nav><h1>Без цензуры</h1>'
+           f'<p>{e(UNC_INTRO)} {len(items)} {plural(len(items), "книга", "книги", "книг")}.</p>']
+    for b in items:
+        out.append(f'<h2><a href="/knigi/{e(b["id"])}/">{e(b["title"])}</a> — {e(b["author"])}</h2>'
+                   f'<p>{e(short(b.get("annotation"), 260))}</p>')
+    out.append("<h2>Жанры</h2>" + genre_links(gslug, counts) + "</main>")
     return "".join(out)
 
 
@@ -380,6 +401,7 @@ BOT_DEFAULT = {
     "buttons": [
         {"label": "📚 Мои переводы", "action": "shelf", "arg": "translation"},
         {"label": "⏳ Скоро выйдут", "action": "shelf", "arg": "wait"},
+        {"label": "🔓 Без цензуры", "action": "shelf", "arg": "uncensored"},
         {"label": "⭐ Рекомендации", "action": "shelf", "arg": "rec"},
         {"label": "🔥 Новинки", "action": "new", "arg": "12"},
         {"label": "🗂 Жанры", "action": "genres", "arg": ""},
@@ -416,7 +438,7 @@ def write_bot_json(books, settings, counts, gslug, og_urls):
             "sn": clean(b.get("seriesNo")), "g": b.get("genres") or [], "p": clean(b.get("post")),
             "o": clean(b.get("origTitle")), "oa": clean(b.get("origAuthor")),
             "ann": short(og.first_paragraph(b.get("annotation")), 700),
-            "img": og_urls.get(b["id"], ""), "th": thumb(b),
+            "img": og_urls.get(b["id"], ""), "th": thumb(b), "u": 1 if is_unc(b) else "",
         }.items() if v not in ("", [], None)})
     for f in (PUB / "thumbs").glob("*.jpg"):
         if f.stem not in ids:
@@ -441,6 +463,9 @@ def main():
     for b in books:  # порядок «по моменту выхода перевода», см. import_from_claude.py
         if b["id"] in order:
             b["added"] = order[b["id"]]
+    for b in books:
+        if is_unc(b):
+            b["uncensored"] = True
     settings = json.loads((ROOT / "data/settings.json").read_text(encoding="utf-8"))
     books.sort(key=lambda b: -(b.get("added") or 0))
     pages = {}  # url -> (html, image) — для sitemap
@@ -454,7 +479,8 @@ def main():
     STYLE_URL = asset("style.css", (ROOT / "src/style.css").read_text(encoding="utf-8"))
     payload = {"settings": settings, "books": books, "homeTitle": HOME_TITLE,
                "seo": {b["id"]: seo_title(b) for b in books},
-               "genres": {g: {"slug": gslug[g], "title": gtitles[g]} for g in gslug}}
+               "genres": {g: {"slug": gslug[g], "title": gtitles[g]} for g in gslug},
+               "uncTitle": UNC_TITLE, "uncIntro": UNC_INTRO}
     data_js = "window.BOOKNIX=" + json.dumps(payload, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/") + ";"
     data_url = asset("books.js", data_js)
     app_url = asset("app.js", (ROOT / "src/app.js").read_text(encoding="utf-8"))
@@ -525,6 +551,22 @@ def main():
         pages[path] = page(title=gtitles[g], desc=desc, canonical=BASE + path, og_img=og_collage("zhanr-" + sl, items, f"{g}: {len(items)} {plural(len(items), 'книга', 'книги', 'книг')}"),
                            og_type="website", jsonld=ld, body=genre_static(g, items, gslug, counts), scripts=scripts)
         write_dir_page(PUB / "zhanr" / sl, pages[path])
+
+    # без цензуры
+    unc = [b for b in books if is_unc(b)]
+    if unc:
+        path = "/bez-cenzury/"
+        names = ", ".join(f"«{b['title']}»" for b in unc[:3])
+        desc = short(f"Без цензуры: полные версии книг без сокращений — {names}. Аннотации и ссылки на Telegram-канал.", 165)
+        ld = [{"@context": "https://schema.org", "@type": "CollectionPage", "name": "Без цензуры",
+               "url": BASE + path, "inLanguage": "ru", "description": desc},
+              item_list("Без цензуры", unc), crumbs((SITE_NAME, BASE + "/"), ("Без цензуры", BASE + path))]
+        pages[path] = page(title=UNC_TITLE, desc=desc, canonical=BASE + path,
+                           og_img=og_collage("bez-cenzury", unc, f"Без цензуры: {len(unc)} {plural(len(unc), 'книга', 'книги', 'книг')}"),
+                           og_type="website", jsonld=ld, body=unc_static(unc, gslug, counts), scripts=scripts)
+        write_dir_page(PUB / "bez-cenzury", pages[path])
+    elif (PUB / "bez-cenzury").exists():
+        import shutil; shutil.rmtree(PUB / "bez-cenzury")
 
     # 404
     nf = ('<main class="seo" style="text-align:center;padding-top:15vh"><h1>Такой страницы нет</h1>'

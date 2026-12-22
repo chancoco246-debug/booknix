@@ -22,6 +22,7 @@ const SHELVES = {
   translation: "Мои переводы",
   wait: "Лист ожидания",
   rec: "Рекомендации",
+  uncensored: "Без цензуры",
 };
 const BADGE = {
   translation: "📚 Мой перевод",
@@ -179,7 +180,7 @@ function listScreen(title, list, page, cb, extra) {
 }
 
 function shelfList(d, shelf) {
-  const l = d.books.filter((b) => b.ty === shelf);
+  const l = d.books.filter((b) => shelf === "uncensored" ? b.u : b.ty === shelf);
   if (shelf === "wait") l.sort((a, b) => (a.eta || "9999") < (b.eta || "9999") ? -1 : 1);
   return l;
 }
@@ -327,12 +328,13 @@ const COMMANDS = [
   ["translations", "Мои переводы"],
   ["wait", "Скоро выйдут"],
   ["rec", "Рекомендации"],
+  ["uncensored", "Без цензуры"],
   ["new", "Новинки"],
   ["genres", "Жанры"],
   ["random", "Случайная книга"],
 ];
 async function runCommand(env, d, chatId, cmd) {
-  const shelf = { translations: "translation", wait: "wait", rec: "rec" }[cmd];
+  const shelf = { translations: "translation", wait: "wait", rec: "rec", uncensored: "uncensored" }[cmd];
   if (shelf) return show(env, chatId, listScreen(SHELVES[shelf], shelfList(d, shelf), 0, `s:${shelf}`));
   if (cmd === "catalog") {
     return show(env, chatId, {
