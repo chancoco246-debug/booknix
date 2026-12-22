@@ -1,10 +1,20 @@
 // Проверка бота без Telegram: node bot/test.mjs  (нужен собранный docs/bot.json)
 import fs from "node:fs";
 import worker from "./worker.js";
+import { DatabaseSync } from "node:sqlite";
+// маленькая замена Cloudflare D1 поверх sqlite
+const sq = new DatabaseSync(":memory:");
+const stmt = (sql, args = []) => ({
+  bind: (...a) => stmt(sql, a),
+  first: async () => sq.prepare(sql).get(...args) ?? null,
+  all: async () => ({ results: sq.prepare(sql).all(...args) }),
+  run: async () => { sq.prepare(sql).run(...args); return { success: true }; },
+});
+const DB = { prepare: (sql) => stmt(sql), batch: async (list) => Promise.all(list.map((x) => x.run())) };
 
 const env = {
   BOT_TOKEN: "T", WEBHOOK_SECRET: "S", SITE: "https://booknix.net",
-  MAIN_CHANNEL: "@fantastica_perevody", PRIVATE_CHANNEL_ID: "-1009", PRIVATE_INVITE: "https://t.me/+join",
+  MAIN_CHANNEL: "@fantastica_perevody", PRIVATE_CHANNEL_ID: "-1009", PRIVATE_INVITE: "https://t.me/+join", DB,
 };
 // пользователи: 1 — подписан на оба, 2 — только на основной, 3 — ни на один
 const SUBS = { "@fantastica_perevody": [1, 2, 777], "-1009": [1, 777] };
@@ -18,7 +28,7 @@ globalThis.fetch = async (url, opt) => {
   calls.push({ method: m[1], body });
   if (m[1] === "getChatMember") {
     const ok = (SUBS[body.chat_id] || []).includes(body.user_id);
-    const st = body.user_id === 777 ? "administrator" : ok ? "member" : "left";
+    const st = body.user_id === 777 ? "administrator" : body.user_id === 1 && ok ? "creator" : ok ? "member" : "left";
     return Response.json({ ok: true, result: { status: st, can_invite_users: true } });
   }
   if (m[1] === "getMe") return Response.json({ ok: true, result: { id: 777, username: "booknix_bot" } });
@@ -125,5 +135,13 @@ check(/Без цензуры/.test(r.calls[0].body.text) && kbAll(r.calls[0]).so
 r = await send(msg(3, "/genres"));
 check(/подписчикам/.test(r.calls[0].body.text), "команда без подписки — экран подписки");
 
+r = await send(msg(1, "/stats"));
+const stt = r.calls.find((c) => c.method === "sendMessage");
+check(stt && /Статистика бота/.test(stt.body.text) && /Всего пользователей: 3/.test(stt.body.text) && /Частые запросы/.test(stt.body.text) && /Чаще открывают/.test(stt.body.text), "/stats — владельцу статистика");
+console.log(stt.body.text.split("\n").slice(0, 22).map((x) => "   | " + x).join("\n"));
+r = await send(msg(2, "/stats"));
+check(!/Статистика/.test(r.calls[0].body.text), "/stats — другим не показывается");
+r = await send(cb(1, "stats"));
+check(r.calls.some((c) => c.method === "editMessageText" && /Статистика/.test(c.body.text)), "кнопка «Обновить» статистику");
 console.log(fails ? `\nОШИБОК: ${fails}` : "\nВсё в порядке");
 process.exit(fails ? 1 : 0);

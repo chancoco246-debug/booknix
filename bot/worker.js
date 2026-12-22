@@ -10,6 +10,10 @@
  *   PRIVATE_CHANNEL_ID  секрет: id закрытого канала, вида -1001234567890
  *   PRIVATE_INVITE      секрет: ссылка-приглашение в закрытый канал «с заявками»
  *   SITE, MAIN_CHANNEL  заданы в wrangler.toml
+ *   DB                  база Cloudflare D1 для статистики (wrangler.toml); без неё бот работает, но не считает
+ *
+ * Статистика: команда /stats — отвечает только владельцу основного или закрытого канала.
+ * Хранится только числовой id пользователя, даты первого и последнего визита и общие счётчики.
  *
  * Подключение: открыть в браузере https://<адрес воркера>/setup?key=<WEBHOOK_SECRET>
  */
@@ -112,7 +116,94 @@ async function access(env, userId) {
     isMember(env, env.MAIN_CHANNEL, userId),
     isMember(env, env.PRIVATE_CHANNEL_ID, userId),
   ]);
+  await seen(env, userId, main && priv);
   return { main, priv, ok: main && priv };
+}
+
+/* ---------------- статистика (Cloudflare D1) ---------------- */
+
+const day = (shift = 0) => new Date(Date.now() - shift * 864e5).toLocaleDateString("en-CA", { timeZone: "Europe/Lisbon" });
+let dbReady = null;
+function db(env) {
+  if (!env.DB) return null;
+  if (!dbReady) {
+    dbReady = env.DB.batch([
+      env.DB.prepare("CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY, first TEXT NOT NULL, last TEXT NOT NULL, ok INTEGER NOT NULL DEFAULT 0)"),
+      env.DB.prepare("CREATE TABLE IF NOT EXISTS events (day TEXT NOT NULL, kind TEXT NOT NULL, key TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (day, kind, key))"),
+    ]).catch((e) => { dbReady = null; throw e; });
+  }
+  return dbReady.then(() => env.DB);
+}
+async function seen(env, uid, ok) {
+  try {
+    const D = await db(env);
+    if (!D) return;
+    const t = day();
+    await D.prepare("INSERT INTO users (id, first, last, ok) VALUES (?1, ?2, ?2, ?3) ON CONFLICT(id) DO UPDATE SET last = ?2, ok = ?3 WHERE last <> ?2 OR ok <> ?3")
+      .bind(uid, t, ok ? 1 : 0).run();
+  } catch (e) { console.log("stats seen", e && e.message); }
+}
+async function track(env, kind, key = "") {
+  try {
+    const D = await db(env);
+    if (!D) return;
+    await D.prepare("INSERT INTO events (day, kind, key, n) VALUES (?1, ?2, ?3, 1) ON CONFLICT(day, kind, key) DO UPDATE SET n = n + 1")
+      .bind(day(), kind, String(key).slice(0, 60)).run();
+  } catch (e) { console.log("stats track", e && e.message); }
+}
+async function isOwner(env, uid) {
+  for (const chat of [env.MAIN_CHANNEL, env.PRIVATE_CHANNEL_ID]) {
+    if (!chat) continue;
+    const r = await tg(env, "getChatMember", { chat_id: chat, user_id: uid });
+    if (r.ok && r.result.status === "creator") return true;
+  }
+  return false;
+}
+async function statsScreen(env, d) {
+  const D = await db(env).catch(() => null);
+  if (!D) return { text: "📊 Статистика пока не подключена: у бота нет базы данных.", kb: [[menuBtn]] };
+  const t0 = day(), t7 = day(6), t30 = day(29);
+  const one = (sql, ...a) => D.prepare(sql).bind(...a).first();
+  const [all, act, nw, ev, srch, bk] = await Promise.all([
+    one("SELECT COUNT(*) AS n, SUM(ok) AS ok FROM users"),
+    one("SELECT SUM(last >= ?1) AS d1, SUM(last >= ?2) AS d7, SUM(last >= ?3) AS d30 FROM users", t0, t7, t30),
+    one("SELECT SUM(first >= ?1) AS d1, SUM(first >= ?2) AS d7, SUM(first >= ?3) AS d30 FROM users", t0, t7, t30),
+    D.prepare("SELECT kind, key, SUM(n) AS n FROM events WHERE day >= ?1 AND kind IN ('join', 'inline', 'card', 'catalog') GROUP BY kind, key").bind(t30).all(),
+    D.prepare("SELECT key, SUM(n) AS n FROM events WHERE day >= ?1 AND kind = 'search' GROUP BY key ORDER BY n DESC LIMIT 10").bind(t30).all(),
+    D.prepare("SELECT key, SUM(n) AS n FROM events WHERE day >= ?1 AND kind = 'book' GROUP BY key ORDER BY n DESC LIMIT 10").bind(t30).all(),
+  ]);
+  const e = {};
+  for (const r of ev.results || []) e[r.kind + ":" + r.key] = r.n;
+  const n = (x) => x || 0;
+  const byId = {};
+  for (const b of d.books) byId[b.id] = b;
+  const lines = [
+    "<b>📊 Статистика бота</b>",
+    "",
+    `<b>Всего пользователей: ${n(all && all.n)}</b>`,
+    `├ с доступом (оба канала): ${n(all && all.ok)}`,
+    `└ без доступа (экран подписки): ${n(all && all.n) - n(all && all.ok)}`,
+    "",
+    "<b>Активные</b> (заходили)",
+    `сегодня ${n(act && act.d1)} · 7 дней ${n(act && act.d7)} · 30 дней ${n(act && act.d30)}`,
+    "<b>Новые</b>",
+    `сегодня ${n(nw && nw.d1)} · 7 дней ${n(nw && nw.d7)} · 30 дней ${n(nw && nw.d30)}`,
+    "",
+    "<b>За 30 дней</b>",
+    `открыто карточек книг: ${n(e["card:"])}`,
+    `inline-поисков в других чатах: ${n(e["inline:"])}`,
+    `заявки в закрытый канал: одобрено ${n(e["join:ok"])}, отклонено ${n(e["join:no"])}`,
+  ];
+  if ((srch.results || []).length) {
+    lines.push("", "<b>🔎 Частые запросы</b> (30 дней)");
+    srch.results.forEach((r, i) => lines.push(`${i + 1}. ${esc(r.key)} — ${r.n}`));
+  }
+  if ((bk.results || []).length) {
+    lines.push("", "<b>📖 Чаще открывают</b> (30 дней)");
+    bk.results.forEach((r, i) => { const b = byId[r.key]; lines.push(`${i + 1}. ${esc(b ? b.t : r.key)} — ${r.n}`); });
+  }
+  lines.push("", `<i>Даты по времени Лиссабона. Обновлено ${new Date().toLocaleString("ru-RU", { timeZone: "Europe/Lisbon", dateStyle: "short", timeStyle: "short" })}</i>`);
+  return { text: lines.join("\n"), kb: [[{ text: "🔄 Обновить", callback_data: "stats" }], [menuBtn]] };
 }
 
 /* ---------------- экраны ---------------- */
@@ -274,6 +365,7 @@ async function show(env, chatId, screen, editMsg) {
 }
 
 async function sendCard(env, d, chatId, b) {
+  await Promise.all([track(env, "card"), track(env, "book", b.id)]);
   const body = {
     chat_id: chatId,
     caption: caption(env, b),
@@ -336,6 +428,7 @@ const COMMANDS = [
   ["random", "Случайная книга"],
 ];
 async function runCommand(env, d, chatId, cmd) {
+  if (cmd === "stats" && await isOwner(env, chatId)) return show(env, chatId, await statsScreen(env, d));
   const shelf = { translations: "translation", wait: "wait", rec: "rec", uncensored: "uncensored" }[cmd];
   if (shelf) return show(env, chatId, listScreen(SHELVES[shelf], shelfList(d, shelf), 0, `s:${shelf}`));
   if (cmd === "catalog") {
@@ -377,6 +470,7 @@ async function onMessage(env, m) {
   if (text.startsWith("/")) return runCommand(env, d, m.chat.id, text.slice(1).split(/[\s@]/)[0].toLowerCase());
 
   const res = search(d, text);
+  await track(env, "search", norm(text));
   if (res.length === 1) return sendCard(env, d, m.chat.id, res[0]);
   if (!res.length) {
     return show(env, m.chat.id, {
@@ -412,6 +506,7 @@ async function onCallback(env, q) {
   await tg(env, "answerCallbackQuery", { callback_query_id: q.id, text: data_ === "chk" ? "Готово! Доступ открыт ✅" : undefined });
 
   const [kind, a, b] = data_.split(":");
+  if (kind === "stats" && await isOwner(env, q.from.id)) return show(env, chatId, await statsScreen(env, d), q.message);
   switch (kind) {
     case "chk":
     case "m":
@@ -458,6 +553,7 @@ async function onInline(env, q) {
     });
   }
   const query = (q.query || "").trim();
+  if (query) await track(env, "inline");
   const list = (query ? search(d, query) : d.books.filter((b) => b.ty !== "wait")).slice(0, 30);
   const results = list.map((b) => {
     const page = `${env.SITE}/knigi/${b.id}/`;
@@ -494,6 +590,7 @@ async function onJoinRequest(env, r) {
   const chatForMsg = r.user_chat_id || uid;
   if (await isMember(env, env.MAIN_CHANNEL, uid)) {
     await tg(env, "approveChatJoinRequest", { chat_id: r.chat.id, user_id: uid });
+    await track(env, "join", "ok");
     await tg(env, "sendMessage", {
       chat_id: chatForMsg, parse_mode: "HTML",
       text: `✅ Заявка в «${esc(r.chat.title)}» одобрена.\n\nТеперь вам доступен каталог: нажмите /start.`,
@@ -501,6 +598,7 @@ async function onJoinRequest(env, r) {
     return;
   }
   await tg(env, "declineChatJoinRequest", { chat_id: r.chat.id, user_id: uid });
+  await track(env, "join", "no");
   const d = await data(env).catch(() => null);
   const ch = (d && d.channel) || {};
   const kb = [];

@@ -12,3 +12,8 @@ MAIN_CHANNEL = "@fantastica_perevody"
 
 [observability]
 enabled = true
+
+# база для статистики (/stats). Cloudflare создаёт её сам при первой выкладке.
+[[d1_databases]]
+binding = "DB"
+database_name = "booknix-stats"
