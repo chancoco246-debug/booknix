@@ -221,6 +221,8 @@ function caption(env, b) {
   if (b.ty === "wait" && b.eta) badge += ` — выход перевода ≈ ${fmtDate(b.eta)}`;
   lines.push(badge);
   if (b.ser) lines.push(`Цикл «${esc(b.ser)}»${b.sn ? `, книга ${esc(b.sn)}` : ""}`);
+  if (b.u) lines.push("🔓 Без цензуры");
+  if (b.g && b.g.length) lines.push(`🏷 ${esc(b.g.join(" · "))}`);
   let text = lines.join("\n");
   const room = 1000 - text.length;
   if (b.ann && room > 80) text += `\n\n${esc(cut(b.ann, room - 4))}`;
