@@ -1,7 +1,7 @@
 {
  "/": {
-  "date": "2026-12-23",
-  "hash": "2fcaac040e2f"
+  "date": "2026-12-24",
+  "hash": "b49107f83d9b"
  },
  "/bez-cenzury/": {
   "date": "2026-12-23",
@@ -50,6 +50,10 @@
  "/knigi/centralnaya-stanciya/": {
   "date": "2026-12-12",
   "hash": "4787ea68322c"
+ },
+ "/knigi/chernohvost/": {
+  "date": "2026-12-24",
+  "hash": "35ad387a1c8f"
  },
  "/knigi/chetki/": {
   "date": "2026-11-21",
