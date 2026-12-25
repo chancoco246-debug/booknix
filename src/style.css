@@ -252,3 +252,7 @@ footer .admin-link{margin-left:auto}
 .unc-tag{display:inline-block;margin:0 0 12px;padding:3px 10px;border-radius:999px;border:1px solid var(--danger);color:var(--danger);font-size:12px;font-weight:600;text-decoration:none;letter-spacing:.02em}
 .chip-unc{border-color:color-mix(in srgb,var(--danger) 55%,transparent)}
 .tg-genres a.unc{border-color:color-mix(in srgb,var(--danger) 55%,transparent)}
+/* доступ через бота */
+.access .via-bot{display:block;margin-top:8px}
+.via-bot b{color:var(--paper);font-weight:600}
+.via-bot a{color:var(--amber-text,var(--amber));text-decoration:underline;text-underline-offset:2px}
