@@ -17,3 +17,7 @@ enabled = true
 [[d1_databases]]
 binding = "DB"
 database_name = "booknix-stats"
+
+# раз в 15 минут — убрать с Книжной полки тех, кто отписался от основного больше 24 часов назад
+[triggers]
+crons = ["*/15 * * * *"]

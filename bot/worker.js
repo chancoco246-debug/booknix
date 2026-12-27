@@ -132,6 +132,8 @@ function db(env) {
       env.DB.prepare("CREATE TABLE IF NOT EXISTS events (day TEXT NOT NULL, kind TEXT NOT NULL, key TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (day, kind, key))"),
       // кто на каком канале — по всем, о ком бот что-то знает (пользователи бота, заявки, вступления и выходы)
       env.DB.prepare("CREATE TABLE IF NOT EXISTS members (id INTEGER PRIMARY KEY, m INTEGER, p INTEGER, upd TEXT NOT NULL)"),
+      // отписался от основного, но остался на Книжной полке: до какого момента (мс) у него есть время вернуться
+      env.DB.prepare("CREATE TABLE IF NOT EXISTS grace (id INTEGER PRIMARY KEY, until INTEGER NOT NULL)"),
     ]).catch((e) => { dbReady = null; throw e; });
   }
   return dbReady.then(() => env.DB);
@@ -182,7 +184,7 @@ async function statsScreen(env, d) {
     one("SELECT COUNT(*) AS n, SUM(ok) AS ok FROM users"),
     one("SELECT SUM(last >= ?1) AS d1, SUM(last >= ?2) AS d7, SUM(last >= ?3) AS d30 FROM users", t0, t7, t30),
     one("SELECT SUM(first >= ?1) AS d1, SUM(first >= ?2) AS d7, SUM(first >= ?3) AS d30 FROM users", t0, t7, t30),
-    D.prepare("SELECT kind, key, SUM(n) AS n FROM events WHERE day >= ?1 AND kind IN ('join', 'inline', 'card', 'catalog') GROUP BY kind, key").bind(t30).all(),
+    D.prepare("SELECT kind, key, SUM(n) AS n FROM events WHERE day >= ?1 AND kind IN ('join', 'inline', 'card', 'catalog', 'grace') GROUP BY kind, key").bind(t30).all(),
     D.prepare("SELECT key, SUM(n) AS n FROM events WHERE day >= ?1 AND kind = 'search' GROUP BY key ORDER BY n DESC LIMIT 10").bind(t30).all(),
     D.prepare("SELECT key, SUM(n) AS n FROM events WHERE day >= ?1 AND kind = 'book' GROUP BY key ORDER BY n DESC LIMIT 10").bind(t30).all(),
     one("SELECT COUNT(*) AS known, SUM(p = 1) AS p, SUM(p = 1 AND m = 0) AS ponly, SUM(m = 1 AND p = 0) AS monly, SUM(m = 1 AND p = 1) AS both FROM members WHERE 1 = ?1", 1),
@@ -216,6 +218,7 @@ async function statsScreen(env, d) {
     `открыто карточек книг: ${n(e["card:"])}`,
     `inline-поисков в других чатах: ${n(e["inline:"])}`,
     `заявки в закрытый канал: одобрено ${n(e["join:ok"])}, отклонено ${n(e["join:no"])}`,
+    `отписались от основного: ${n(e["grace:warn"])}, вернулись за 24 ч: ${n(e["grace:back"])}, убраны с полки: ${n(e["grace:removed"])}`,
   ];
   if ((srch.results || []).length) {
     lines.push("", "<b>🔎 Частые запросы</b> (30 дней)");
@@ -616,10 +619,75 @@ async function onChatMember(env, u) {
   if ((!isMain && !isPriv) || !u.new_chat_member || !u.new_chat_member.user || u.new_chat_member.user.is_bot) return;
   const m = u.new_chat_member;
   const inside = IN.includes(m.status) || (m.status === "restricted" && m.is_member);
-  if (isMain) return member(env, m.user.id, { m: inside });
+  if (isMain) {
+    await member(env, m.user.id, { m: inside });
+    return inside ? graceCancel(env, m.user.id, true) : graceStart(env, m.user.id);
+  }
+  if (!inside) await graceCancel(env, m.user.id, false);
   // вступил в закрытый канал — сразу проверим, подписан ли он на основной
   const main = inside ? await isMember(env, env.MAIN_CHANNEL, m.user.id) : undefined;
   await member(env, m.user.id, { p: inside, m: main });
+}
+
+/* ---------------- 24 часа на возврат в основной канал ---------------- */
+
+const GRACE_MS = 24 * 3600e3;
+function returnKb(d, env) {
+  const ch = (d && d.channel) || {};
+  const kb = [];
+  if (ch.url) kb.push([{ text: "📢 Подписаться на основной канал", url: ch.url }]);
+  if (env.PRIVATE_INVITE) kb.push([{ text: "🔒 Заявка на Книжную полку", url: env.PRIVATE_INVITE }]);
+  return kb;
+}
+async function graceStart(env, uid) {
+  if (!(await isMember(env, env.PRIVATE_CHANNEL_ID, uid))) return;
+  const D = await db(env).catch(() => null);
+  if (!D) return;
+  const until = Date.now() + GRACE_MS;
+  const r = await D.prepare("INSERT INTO grace (id, until) VALUES (?1, ?2) ON CONFLICT(id) DO NOTHING").bind(uid, until).run();
+  if (r.meta && r.meta.changes === 0) return; // уже предупреждали
+  await track(env, "grace", "warn");
+  const d = await data(env).catch(() => null);
+  const name = (d && d.channel && d.channel.name) || "основной канал";
+  await tg(env, "sendMessage", {
+    chat_id: uid, parse_mode: "HTML",
+    text: `⚠️ Вы отписались от основного канала «${esc(name)}».\n\nКнижная полка доступна только подписчикам основного канала. <b>Подпишитесь снова в течение 24 часов</b> — и доступ сохранится. Иначе через 24 часа бот уберёт вас с Книжной полки.\n\nВернуться можно будет в любой момент: подписка на основной канал + заявка на Книжную полку, она одобрится автоматически.`,
+    reply_markup: { inline_keyboard: returnKb(d, env).slice(0, 1) },
+  });
+}
+async function graceCancel(env, uid, resubscribed) {
+  const D = await db(env).catch(() => null);
+  if (!D) return;
+  const r = await D.prepare("DELETE FROM grace WHERE id = ?1").bind(uid).run();
+  if (!resubscribed || !r.meta || !r.meta.changes) return;
+  await track(env, "grace", "back");
+  await tg(env, "sendMessage", { chat_id: uid, text: "✅ Спасибо, что вернулись! Доступ к Книжной полке сохранён." });
+}
+// раз в 15 минут: убрать с Книжной полки тех, у кого истекли 24 часа
+async function graceSweep(env) {
+  const D = await db(env).catch(() => null);
+  if (!D) return 0;
+  const due = (await D.prepare("SELECT id FROM grace WHERE until <= ?1 ORDER BY until LIMIT 8").bind(Date.now()).all()).results || [];
+  let d = null, n = 0;
+  for (const { id } of due) {
+    await D.prepare("DELETE FROM grace WHERE id = ?1").bind(id).run();
+    if (await isMember(env, env.MAIN_CHANNEL, id)) continue;          // уже вернулся
+    if (!(await isMember(env, env.PRIVATE_CHANNEL_ID, id))) continue; // сам ушёл с полки
+    // убрать без вечного бана: бан и сразу разбан — человек сможет вступить снова
+    const b = await tg(env, "banChatMember", { chat_id: env.PRIVATE_CHANNEL_ID, user_id: id });
+    if (!b.ok) { console.log("ban failed", id, b.description); continue; }
+    await tg(env, "unbanChatMember", { chat_id: env.PRIVATE_CHANNEL_ID, user_id: id, only_if_banned: true });
+    await member(env, id, { m: false, p: false });
+    await track(env, "grace", "removed");
+    n++;
+    d = d || (await data(env).catch(() => null));
+    await tg(env, "sendMessage", {
+      chat_id: id, parse_mode: "HTML",
+      text: "🔒 Доступ к Книжной полке закрыт: прошло 24 часа, а подписки на основной канал нет.\n\n<b>Вы всегда можете вернуться</b>: подпишитесь на основной канал, затем отправьте заявку на Книжную полку — она одобрится автоматически.",
+      reply_markup: { inline_keyboard: returnKb(d, env) },
+    });
+  }
+  return n;
 }
 
 async function onJoinRequest(env, r) {
@@ -677,6 +745,7 @@ async function setup(env, origin) {
     add(isAdm, isAdm ? `Бот — администратор в ${name}` : `Бот не администратор в ${name} (${r.description || r.result && r.result.status})`);
     if (isAdm && chat === env.PRIVATE_CHANNEL_ID) {
       add(!!r.result.can_invite_users, r.result.can_invite_users ? "Бот может одобрять заявки в закрытый канал" : "Дайте боту право «Пригласительные ссылки» в закрытом канале");
+      add(!!r.result.can_restrict_members, r.result.can_restrict_members ? "Бот может убирать с Книжной полки отписавшихся от основного" : "Дайте боту право «Ban users» (Блокировка) в закрытом канале — иначе отписавшиеся от основного останутся на полке");
     }
   }
   add(!!env.PRIVATE_INVITE, env.PRIVATE_INVITE ? "Ссылка-приглашение в закрытый канал задана" : "Не задана PRIVATE_INVITE");
@@ -688,6 +757,9 @@ async function setup(env, origin) {
 /* ---------------- вход ---------------- */
 
 export default {
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(graceSweep(env).catch((e) => console.log("sweep failed", e && e.stack || e)));
+  },
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
 

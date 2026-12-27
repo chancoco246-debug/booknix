@@ -8,7 +8,7 @@ const stmt = (sql, args = []) => ({
   bind: (...a) => stmt(sql, a),
   first: async () => sq.prepare(sql).get(...args) ?? null,
   all: async () => ({ results: sq.prepare(sql).all(...args) }),
-  run: async () => { sq.prepare(sql).run(...args); return { success: true }; },
+  run: async () => { const r = sq.prepare(sql).run(...args); return { success: true, meta: { changes: Number(r.changes) } }; },
 });
 const DB = { prepare: (sql) => stmt(sql), batch: async (list) => Promise.all(list.map((x) => x.run())) };
 
@@ -17,7 +17,7 @@ const env = {
   MAIN_CHANNEL: "@fantastica_perevody", PRIVATE_CHANNEL_ID: "-1009", PRIVATE_INVITE: "https://t.me/+join", DB,
 };
 // пользователи: 1 — подписан на оба, 2 — только на основной, 3 — ни на один
-const SUBS = { "@fantastica_perevody": [1, 2, 777], "-1009": [1, 777] };
+const SUBS = { "@fantastica_perevody": [1, 2, 777], "-1009": [1, 777, 601, 602] };
 let calls = [];
 globalThis.fetch = async (url, opt) => {
   url = String(url);
@@ -29,7 +29,7 @@ globalThis.fetch = async (url, opt) => {
   if (m[1] === "getChatMember") {
     const ok = (SUBS[body.chat_id] || []).includes(body.user_id);
     const st = body.user_id === 777 ? "administrator" : body.user_id === 1 && ok ? "creator" : ok ? "member" : "left";
-    return Response.json({ ok: true, result: { status: st, can_invite_users: true } });
+    return Response.json({ ok: true, result: { status: st, can_invite_users: true, can_restrict_members: true } });
   }
   if (m[1] === "getChatMemberCount") return Response.json({ ok: true, result: body.chat_id === "-1009" ? 250 : 4200 });
   if (m[1] === "getMe") return Response.json({ ok: true, result: { id: 777, username: "booknix_bot" } });
@@ -142,6 +142,28 @@ const MAINC = { id: -100111, type: "channel", username: "fantastica_perevody" },
 await send(cm(PRIVC, 501, "member"));
 await send(cm(PRIVC, 502, "member")); await send(cm(MAINC, 502, "member")); await send(cm(MAINC, 502, "left"));
 await send(cm(PRIVC, 503, "member")); await send(cm(MAINC, 503, "member"));
+// 24 часа на возврат: 601 отписался и вернулся, 602 отписался и не вернулся
+r = await send(cm(MAINC, 601, "left"));
+check(r.calls.some((c) => c.method === "sendMessage" && c.body.chat_id === 601 && /24 часов/.test(c.body.text)), "отписался от основного — предупреждение про 24 часа");
+r = await send(cm(MAINC, 601, "left"));
+check(!r.calls.some((c) => c.method === "sendMessage"), "повторное предупреждение не шлётся");
+r = await send(cm(MAINC, 601, "member"));
+check(r.calls.some((c) => c.method === "sendMessage" && c.body.chat_id === 601 && /сохранён/.test(c.body.text)), "вернулся — доступ сохранён");
+r = await send(cm(MAINC, 602, "kicked"));
+check(r.calls.some((c) => c.method === "sendMessage" && c.body.chat_id === 602), "602 предупреждён");
+r = await send(cm(MAINC, 3, "left"));
+check(!r.calls.some((c) => c.method === "sendMessage"), "кого нет на полке — не предупреждаем");
+async function sweep() { calls = []; await worker.scheduled({}, env, ctx); await Promise.all(pending.splice(0)); return calls.filter((c) => c.method !== "getChatMember"); }
+let sw = await sweep();
+check(!sw.some((c) => c.method === "banChatMember"), "до истечения 24 часов никого не убирает");
+sq.prepare("UPDATE grace SET until = 0").run();
+sw = await sweep();
+check(sw.some((c) => c.method === "banChatMember" && c.body.user_id === 602) && sw.some((c) => c.method === "unbanChatMember" && c.body.user_id === 602 && c.body.only_if_banned), "через 24 часа убран с полки без вечного бана");
+const lost = sw.find((c) => c.method === "sendMessage" && c.body.chat_id === 602);
+check(lost && /всегда можете вернуться/.test(lost.body.text) && lost.body.reply_markup.inline_keyboard.length === 2, "сообщение «доступ закрыт, можно вернуться» с двумя кнопками");
+console.log("   |", lost.body.text.replace(/\n+/g, " / "));
+sw = await sweep();
+check(!sw.some((c) => c.method === "banChatMember"), "повторно не убирает");
 r = await send(msg(1, "/stats"));
 const stt = r.calls.find((c) => c.method === "sendMessage");
 check(stt && /Статистика бота/.test(stt.body.text) && /Всего пользователей: 3/.test(stt.body.text) && /Книжная полка: 250/.test(stt.body.text) && /Основной канал: 4200/.test(stt.body.text) && /не подписаны на основной: 2<\/b>/.test(stt.body.text) && /Частые запросы/.test(stt.body.text) && /Чаще открывают/.test(stt.body.text), "/stats — владельцу статистика");
