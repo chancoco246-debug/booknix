@@ -627,6 +627,7 @@ async function onChatMember(env, u) {
   // вступил в закрытый канал — сразу проверим, подписан ли он на основной
   const main = inside ? await isMember(env, env.MAIN_CHANNEL, m.user.id) : undefined;
   await member(env, m.user.id, { p: inside, m: main });
+  if (inside && !main) await graceStart(env, m.user.id, "notsub"); // попал на полку в обход заявки — 24 часа на подписку
 }
 
 /* ---------------- 24 часа на возврат в основной канал ---------------- */
@@ -639,8 +640,9 @@ function returnKb(d, env) {
   if (env.PRIVATE_INVITE) kb.push([{ text: "🔒 Заявка на Книжную полку", url: env.PRIVATE_INVITE }]);
   return kb;
 }
-async function graceStart(env, uid) {
-  if (!(await isMember(env, env.PRIVATE_CHANNEL_ID, uid))) return;
+// reason: "unsub" — только что отписался от основного; "notsub" — на полке, но на основной не подписан
+async function graceStart(env, uid, reason = "unsub") {
+  if (!(await isMember(env, env.PRIVATE_CHANNEL_ID, uid))) { await member(env, uid, { p: false }); return; }
   const D = await db(env).catch(() => null);
   if (!D) return;
   const until = Date.now() + GRACE_MS;
@@ -651,7 +653,7 @@ async function graceStart(env, uid) {
   const name = (d && d.channel && d.channel.name) || "основной канал";
   await tg(env, "sendMessage", {
     chat_id: uid, parse_mode: "HTML",
-    text: `⚠️ Вы отписались от основного канала «${esc(name)}».\n\nКнижная полка доступна только подписчикам основного канала. <b>Подпишитесь снова в течение 24 часов</b> — и доступ сохранится. Иначе через 24 часа бот уберёт вас с Книжной полки.\n\nВернуться можно будет в любой момент: подписка на основной канал + заявка на Книжную полку, она одобрится автоматически.`,
+    text: `⚠️ ${reason === "unsub" ? `Вы отписались от основного канала «${esc(name)}».` : `Вы на Книжной полке, но не подписаны на основной канал «${esc(name)}».`}\n\nКнижная полка доступна только подписчикам основного канала. <b>Подпишитесь снова в течение 24 часов</b> — и доступ сохранится. Иначе через 24 часа бот уберёт вас с Книжной полки.\n\nВернуться можно будет в любой момент: подписка на основной канал + заявка на Книжную полку, она одобрится автоматически.`,
     reply_markup: { inline_keyboard: returnKb(d, env).slice(0, 1) },
   });
 }
@@ -667,7 +669,8 @@ async function graceCancel(env, uid, resubscribed) {
 async function graceSweep(env) {
   const D = await db(env).catch(() => null);
   if (!D) return 0;
-  const due = (await D.prepare("SELECT id FROM grace WHERE until <= ?1 ORDER BY until LIMIT 8").bind(Date.now()).all()).results || [];
+  // лимит Cloudflare — 50 запросов к Telegram за запуск: убираем до 6 человек и проверяем до 4 за раз
+  const due = (await D.prepare("SELECT id FROM grace WHERE until <= ?1 ORDER BY until LIMIT 6").bind(Date.now()).all()).results || [];
   let d = null, n = 0;
   for (const { id } of due) {
     await D.prepare("DELETE FROM grace WHERE id = ?1").bind(id).run();
@@ -687,7 +690,18 @@ async function graceSweep(env) {
       reply_markup: { inline_keyboard: returnKb(d, env) },
     });
   }
+  await graceAudit(env, D);
   return n;
+}
+// известные боту люди с Книжной полки без подписки на основной канал (или с неизвестной) — проверить и дать 24 часа
+async function graceAudit(env, D) {
+  const list = (await D.prepare("SELECT id FROM members WHERE p = 1 AND (m = 0 OR m IS NULL) AND id NOT IN (SELECT id FROM grace) ORDER BY upd LIMIT 4").all()).results || [];
+  for (const { id } of list) {
+    if (await isMember(env, env.MAIN_CHANNEL, id)) { await member(env, id, { m: true }); continue; }
+    await member(env, id, { m: false });
+    await graceStart(env, id, "notsub");
+    // если graceStart не завёл отсчёт (человека уже нет на полке) — он помечен p = 0 и больше не попадёт в выборку
+  }
 }
 
 async function onJoinRequest(env, r) {

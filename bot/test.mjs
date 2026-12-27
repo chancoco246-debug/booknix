@@ -164,9 +164,24 @@ check(lost && /всегда можете вернуться/.test(lost.body.text
 console.log("   |", lost.body.text.replace(/\n+/g, " / "));
 sw = await sweep();
 check(!sw.some((c) => c.method === "banChatMember"), "повторно не убирает");
+// 501 и 502 попали на полку без основного канала ещё до проверки — аудит в кроне даёт им 24 часа
+sq.prepare("DELETE FROM grace").run();
+SUBS["-1009"].push(501, 701);
+sq.prepare("INSERT OR REPLACE INTO members (id, m, p, upd) VALUES (701, NULL, 1, '2000-01-01'), (501, 0, 1, '2000-01-01')").run();
+sw = await sweep();
+const warned = sw.filter((c) => c.method === "sendMessage" && /не подписаны на основной/.test(c.body.text)).map((c) => c.body.chat_id).sort();
+check(warned.includes(501) && warned.includes(701), "аудит: известные с полки без основного канала получили 24 часа");
+sq.prepare("UPDATE grace SET until = 0").run();
+sw = await sweep();
+check([501, 701].every((u) => sw.some((c) => c.method === "banChatMember" && c.body.user_id === u)), "аудит: через 24 часа убраны");
+check(sw.filter((c) => !["sendMessage"].includes(c.method)).length <= 50, "в лимите запросов Cloudflare");
+// новый человек вступил на полку в обход заявки, без основного канала
+SUBS["-1009"].push(801);
+r = await send(cm(PRIVC, 801, "member"));
+check(r.calls.some((c) => c.method === "sendMessage" && c.body.chat_id === 801 && /24 часов/.test(c.body.text)), "вступил на полку без основного — 24 часа");
 r = await send(msg(1, "/stats"));
 const stt = r.calls.find((c) => c.method === "sendMessage");
-check(stt && /Статистика бота/.test(stt.body.text) && /Всего пользователей: 3/.test(stt.body.text) && /Книжная полка: 250/.test(stt.body.text) && /Основной канал: 4200/.test(stt.body.text) && /не подписаны на основной: 2<\/b>/.test(stt.body.text) && /Частые запросы/.test(stt.body.text) && /Чаще открывают/.test(stt.body.text), "/stats — владельцу статистика");
+check(stt && /Статистика бота/.test(stt.body.text) && /Всего пользователей: 3/.test(stt.body.text) && /Книжная полка: 250/.test(stt.body.text) && /Основной канал: 4200/.test(stt.body.text) && /не подписаны на основной: 1<\/b>/.test(stt.body.text) && /Частые запросы/.test(stt.body.text) && /Чаще открывают/.test(stt.body.text), "/stats — владельцу статистика");
 console.log(stt.body.text.split("\n").slice(0, 30).map((x) => "   | " + x).join("\n"));
 r = await send(msg(2, "/stats"));
 check(!/Статистика/.test(r.calls[0].body.text), "/stats — другим не показывается");
