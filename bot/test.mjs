@@ -31,6 +31,7 @@ globalThis.fetch = async (url, opt) => {
     const st = body.user_id === 777 ? "administrator" : body.user_id === 1 && ok ? "creator" : ok ? "member" : "left";
     return Response.json({ ok: true, result: { status: st, can_invite_users: true } });
   }
+  if (m[1] === "getChatMemberCount") return Response.json({ ok: true, result: body.chat_id === "-1009" ? 250 : 4200 });
   if (m[1] === "getMe") return Response.json({ ok: true, result: { id: 777, username: "booknix_bot" } });
   return Response.json({ ok: true, result: {} });
 };
@@ -135,10 +136,16 @@ check(/Без цензуры/.test(r.calls[0].body.text) && kbAll(r.calls[0]).so
 r = await send(msg(3, "/genres"));
 check(/подписчикам/.test(r.calls[0].body.text), "команда без подписки — экран подписки");
 
+// вступления/выходы: 501 вступил в закрытый, но не в основной; 502 вышел из основного
+const cm = (chat, uid, status) => ({ chat_member: { chat, from: { id: uid }, old_chat_member: { status: "left", user: { id: uid } }, new_chat_member: { status, user: { id: uid, is_bot: false } } } });
+const MAINC = { id: -100111, type: "channel", username: "fantastica_perevody" }, PRIVC = { id: -1009, type: "channel", title: "Полка" };
+await send(cm(PRIVC, 501, "member"));
+await send(cm(PRIVC, 502, "member")); await send(cm(MAINC, 502, "member")); await send(cm(MAINC, 502, "left"));
+await send(cm(PRIVC, 503, "member")); await send(cm(MAINC, 503, "member"));
 r = await send(msg(1, "/stats"));
 const stt = r.calls.find((c) => c.method === "sendMessage");
-check(stt && /Статистика бота/.test(stt.body.text) && /Всего пользователей: 3/.test(stt.body.text) && /Частые запросы/.test(stt.body.text) && /Чаще открывают/.test(stt.body.text), "/stats — владельцу статистика");
-console.log(stt.body.text.split("\n").slice(0, 22).map((x) => "   | " + x).join("\n"));
+check(stt && /Статистика бота/.test(stt.body.text) && /Всего пользователей: 3/.test(stt.body.text) && /Книжная полка: 250/.test(stt.body.text) && /Основной канал: 4200/.test(stt.body.text) && /не подписаны на основной: 2<\/b>/.test(stt.body.text) && /Частые запросы/.test(stt.body.text) && /Чаще открывают/.test(stt.body.text), "/stats — владельцу статистика");
+console.log(stt.body.text.split("\n").slice(0, 30).map((x) => "   | " + x).join("\n"));
 r = await send(msg(2, "/stats"));
 check(!/Статистика/.test(r.calls[0].body.text), "/stats — другим не показывается");
 r = await send(cb(1, "stats"));

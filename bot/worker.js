@@ -116,7 +116,7 @@ async function access(env, userId) {
     isMember(env, env.MAIN_CHANNEL, userId),
     isMember(env, env.PRIVATE_CHANNEL_ID, userId),
   ]);
-  await seen(env, userId, main && priv);
+  await seen(env, userId, main && priv, main, priv);
   return { main, priv, ok: main && priv };
 }
 
@@ -130,18 +130,31 @@ function db(env) {
     dbReady = env.DB.batch([
       env.DB.prepare("CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY, first TEXT NOT NULL, last TEXT NOT NULL, ok INTEGER NOT NULL DEFAULT 0)"),
       env.DB.prepare("CREATE TABLE IF NOT EXISTS events (day TEXT NOT NULL, kind TEXT NOT NULL, key TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (day, kind, key))"),
+      // кто на каком канале — по всем, о ком бот что-то знает (пользователи бота, заявки, вступления и выходы)
+      env.DB.prepare("CREATE TABLE IF NOT EXISTS members (id INTEGER PRIMARY KEY, m INTEGER, p INTEGER, upd TEXT NOT NULL)"),
     ]).catch((e) => { dbReady = null; throw e; });
   }
   return dbReady.then(() => env.DB);
 }
-async function seen(env, uid, ok) {
+async function seen(env, uid, ok, main, priv) {
   try {
     const D = await db(env);
     if (!D) return;
     const t = day();
     await D.prepare("INSERT INTO users (id, first, last, ok) VALUES (?1, ?2, ?2, ?3) ON CONFLICT(id) DO UPDATE SET last = ?2, ok = ?3 WHERE last <> ?2 OR ok <> ?3")
       .bind(uid, t, ok ? 1 : 0).run();
+    await member(env, uid, { m: main, p: priv });
   } catch (e) { console.log("stats seen", e && e.message); }
+}
+// запомнить, подписан ли человек на основной (m) и/или закрытый (p) канал; undefined — не трогать
+async function member(env, uid, { m, p }) {
+  try {
+    const D = await db(env);
+    if (!D) return;
+    const v = (x) => (x === undefined ? null : x ? 1 : 0);
+    await D.prepare("INSERT INTO members (id, m, p, upd) VALUES (?1, ?2, ?3, ?4) ON CONFLICT(id) DO UPDATE SET m = COALESCE(?2, m), p = COALESCE(?3, p), upd = ?4 WHERE COALESCE(?2, m) IS NOT m OR COALESCE(?3, p) IS NOT p")
+      .bind(uid, v(m), v(p), day()).run();
+  } catch (e) { console.log("stats member", e && e.message); }
 }
 async function track(env, kind, key = "") {
   try {
@@ -164,13 +177,17 @@ async function statsScreen(env, d) {
   if (!D) return { text: "📊 Статистика пока не подключена: у бота нет базы данных.", kb: [[menuBtn]] };
   const t0 = day(), t7 = day(6), t30 = day(29);
   const one = (sql, ...a) => D.prepare(sql).bind(...a).first();
-  const [all, act, nw, ev, srch, bk] = await Promise.all([
+  const cnt = (chat) => (chat ? tg(env, "getChatMemberCount", { chat_id: chat }).then((r) => (r.ok ? r.result : null)).catch(() => null) : null);
+  const [all, act, nw, ev, srch, bk, mem, cMain, cPriv] = await Promise.all([
     one("SELECT COUNT(*) AS n, SUM(ok) AS ok FROM users"),
     one("SELECT SUM(last >= ?1) AS d1, SUM(last >= ?2) AS d7, SUM(last >= ?3) AS d30 FROM users", t0, t7, t30),
     one("SELECT SUM(first >= ?1) AS d1, SUM(first >= ?2) AS d7, SUM(first >= ?3) AS d30 FROM users", t0, t7, t30),
     D.prepare("SELECT kind, key, SUM(n) AS n FROM events WHERE day >= ?1 AND kind IN ('join', 'inline', 'card', 'catalog') GROUP BY kind, key").bind(t30).all(),
     D.prepare("SELECT key, SUM(n) AS n FROM events WHERE day >= ?1 AND kind = 'search' GROUP BY key ORDER BY n DESC LIMIT 10").bind(t30).all(),
     D.prepare("SELECT key, SUM(n) AS n FROM events WHERE day >= ?1 AND kind = 'book' GROUP BY key ORDER BY n DESC LIMIT 10").bind(t30).all(),
+    one("SELECT COUNT(*) AS known, SUM(p = 1) AS p, SUM(p = 1 AND m = 0) AS ponly, SUM(m = 1 AND p = 0) AS monly, SUM(m = 1 AND p = 1) AS both FROM members WHERE 1 = ?1", 1),
+    cnt(env.MAIN_CHANNEL),
+    cnt(env.PRIVATE_CHANNEL_ID),
   ]);
   const e = {};
   for (const r of ev.results || []) e[r.kind + ":" + r.key] = r.n;
@@ -183,6 +200,12 @@ async function statsScreen(env, d) {
     `<b>Всего пользователей: ${n(all && all.n)}</b>`,
     `├ с доступом (оба канала): ${n(all && all.ok)}`,
     `└ без доступа (экран подписки): ${n(all && all.n) - n(all && all.ok)}`,
+    "",
+    "<b>📢 Каналы</b>",
+    `Основной канал: ${cMain == null ? "—" : cMain} подписчиков`,
+    `Книжная полка: ${cPriv == null ? "—" : cPriv} подписчиков`,
+    `├ из них известно боту: ${n(mem && mem.p)}`,
+    `└ из известных <b>не подписаны на основной: ${n(mem && mem.ponly)}</b>`,
     "",
     "<b>Активные</b> (заходили)",
     `сегодня ${n(act && act.d1)} · 7 дней ${n(act && act.d7)} · 30 дней ${n(act && act.d30)}`,
@@ -202,6 +225,7 @@ async function statsScreen(env, d) {
     lines.push("", "<b>📖 Чаще открывают</b> (30 дней)");
     bk.results.forEach((r, i) => { const b = byId[r.key]; lines.push(`${i + 1}. ${esc(b ? b.t : r.key)} — ${r.n}`); });
   }
+  lines.push("", "<i>Telegram не даёт боту список подписчиков, поэтому «не подписаны на основной» считается только по тем, о ком бот знает: кто пользовался ботом, подавал заявку или вступал и выходил из каналов после подключения бота.</i>");
   lines.push("", `<i>Даты по времени Лиссабона. Обновлено ${new Date().toLocaleString("ru-RU", { timeZone: "Europe/Lisbon", dateStyle: "short", timeStyle: "short" })}</i>`);
   return { text: lines.join("\n"), kb: [[{ text: "🔄 Обновить", callback_data: "stats" }], [menuBtn]] };
 }
@@ -584,6 +608,20 @@ async function onInline(env, q) {
   });
 }
 
+/* вступления и выходы в каналах (бот — администратор, Telegram сообщает об этом сам) */
+async function onChatMember(env, u) {
+  const id = String(u.chat.id), uname = u.chat.username ? "@" + u.chat.username.toLowerCase() : "";
+  const isMain = uname && uname === String(env.MAIN_CHANNEL).toLowerCase();
+  const isPriv = id === String(env.PRIVATE_CHANNEL_ID);
+  if ((!isMain && !isPriv) || !u.new_chat_member || !u.new_chat_member.user || u.new_chat_member.user.is_bot) return;
+  const m = u.new_chat_member;
+  const inside = IN.includes(m.status) || (m.status === "restricted" && m.is_member);
+  if (isMain) return member(env, m.user.id, { m: inside });
+  // вступил в закрытый канал — сразу проверим, подписан ли он на основной
+  const main = inside ? await isMember(env, env.MAIN_CHANNEL, m.user.id) : undefined;
+  await member(env, m.user.id, { p: inside, m: main });
+}
+
 async function onJoinRequest(env, r) {
   if (String(r.chat.id) !== String(env.PRIVATE_CHANNEL_ID)) return;
   const uid = r.from.id;
@@ -591,6 +629,7 @@ async function onJoinRequest(env, r) {
   if (await isMember(env, env.MAIN_CHANNEL, uid)) {
     await tg(env, "approveChatJoinRequest", { chat_id: r.chat.id, user_id: uid });
     await track(env, "join", "ok");
+    await member(env, uid, { m: true, p: true });
     await tg(env, "sendMessage", {
       chat_id: chatForMsg, parse_mode: "HTML",
       text: `✅ Заявка в «${esc(r.chat.title)}» одобрена.\n\nТеперь вам доступен каталог: нажмите /start.`,
@@ -599,6 +638,7 @@ async function onJoinRequest(env, r) {
   }
   await tg(env, "declineChatJoinRequest", { chat_id: r.chat.id, user_id: uid });
   await track(env, "join", "no");
+  await member(env, uid, { m: false, p: false });
   const d = await data(env).catch(() => null);
   const ch = (d && d.channel) || {};
   const kb = [];
@@ -622,7 +662,7 @@ async function setup(env, origin) {
   const wh = await tg(env, "setWebhook", {
     url: `${origin}/tg`,
     secret_token: env.WEBHOOK_SECRET,
-    allowed_updates: ["message", "callback_query", "inline_query", "chat_join_request"],
+    allowed_updates: ["message", "callback_query", "inline_query", "chat_join_request", "chat_member"],
     drop_pending_updates: true,
   });
   add(wh.ok, wh.ok ? "Адрес бота подключён (webhook)" : `Webhook: ${wh.description}`);
@@ -663,6 +703,7 @@ export default {
           else if (u.callback_query) await onCallback(env, u.callback_query);
           else if (u.inline_query) await onInline(env, u.inline_query);
           else if (u.chat_join_request) await onJoinRequest(env, u.chat_join_request);
+          else if (u.chat_member) await onChatMember(env, u.chat_member);
         } catch (e) {
           console.log("update failed", e && e.stack || e);
         }
