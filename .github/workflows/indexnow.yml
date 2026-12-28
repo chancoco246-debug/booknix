@@ -1,0 +1,47 @@
+# Сообщает поисковикам (Bing → ChatGPT, Copilot, DuckDuckGo и др.) об изменённых страницах сразу после выкладки.
+name: IndexNow
+on:
+  push:
+    branches: [main]
+    paths: ["docs/**"]
+  workflow_dispatch:
+    inputs:
+      all:
+        description: "Отправить все страницы из sitemap.xml"
+        type: boolean
+        default: true
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Ждём, пока GitHub Pages выложит сайт
+        run: sleep 120
+      - name: Отправляем адреса в IndexNow
+        env:
+          ALL: ${{ github.event_name == 'workflow_dispatch' && inputs.all }}
+        run: |
+          python3 - <<'PY'
+          import json, os, re, subprocess, urllib.request
+          base, key = "https://booknix.net", "e25ac66d7db7506bc90b1faea2f7bab8"
+          if os.environ.get("ALL") == "true":
+              urls = re.findall(r"<loc>(.*?)</loc>", open("docs/sitemap.xml", encoding="utf-8").read())
+          else:
+              files = subprocess.run(["git", "diff", "--name-only", "HEAD~1", "HEAD", "--", "docs"],
+                                     capture_output=True, text=True).stdout.split()
+              urls = sorted({base + "/" + f[len("docs/"):-len("index.html")] for f in files if f.endswith("index.html")})
+              if any(f in ("docs/llms.txt", "docs/llms-full.txt") for f in files):
+                  urls += [base + "/llms.txt", base + "/llms-full.txt"]
+          urls = [u.replace("booknix.net//", "booknix.net/") for u in urls][:10000]
+          print(len(urls), "адресов"); print("\n".join(urls[:20]))
+          if not urls: raise SystemExit(0)
+          body = json.dumps({"host": "booknix.net", "key": key, "keyLocation": f"{base}/{key}.txt", "urlList": urls}).encode()
+          req = urllib.request.Request("https://api.indexnow.org/indexnow", data=body,
+                                       headers={"Content-Type": "application/json; charset=utf-8"})
+          try:
+              with urllib.request.urlopen(req, timeout=30) as r: print("IndexNow:", r.status)
+          except urllib.error.HTTPError as e:
+              print("IndexNow:", e.code, e.read()[:300]); raise SystemExit(0 if e.code in (200, 202) else 1)
+          PY

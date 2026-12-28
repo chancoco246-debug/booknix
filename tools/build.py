@@ -293,7 +293,84 @@ def book_static(b, settings, by_series, books, gslug):
             + (f"<p>Оригинал: {e(orig)}</p>" if orig else "")
             + (f"<p>{meta}</p>" if meta else "") + (f"<p>Жанры: {genres}</p>" if genres else "")
             + eta + "<h2>Аннотация</h2>" + "".join(f"<p>{e(p)}</p>" for p in paras) + note
-            + f'<p><a href="{e(link)}">{cta}</a></p>{olist}{slist}</main>')
+            + f'<p><a href="{e(link)}">{cta}</a></p>' + book_faq(b, settings)[0] + f'{olist}{slist}</main>')
+
+
+INDEXNOW_KEY = "e25ac66d7db7506bc90b1faea2f7bab8"
+AI_BOTS = ["GPTBot", "OAI-SearchBot", "ChatGPT-User", "ClaudeBot", "Claude-SearchBot", "Claude-User", "anthropic-ai",
+           "PerplexityBot", "Perplexity-User", "Google-Extended", "Applebot-Extended", "Bingbot", "DuckAssistBot",
+           "MistralAI-User", "cohere-ai", "meta-externalagent"]
+
+
+def plain_title(b):
+    return re.sub(r"\s*\((рассказ|повесть|сборник)\)\s*$", "", b["title"]).strip()
+
+
+def book_faq(b, settings):
+    """Вопросы-ответы для страницы книги: так формулируют запросы люди и ИИ-поиск («есть ли перевод …»)."""
+    t, a, ch = plain_title(b), b["author"], settings["channelName"]
+    orig = f" ({clean(b.get('origTitle'))})" if b.get("origTitle") else ""
+    link = b.get("post") or settings["channelUrl"]
+    if b["type"] == "translation":
+        qa = [(f"Есть ли перевод «{t}»{orig} — {a} на русский язык?",
+               f"Да. «{t}» ({a}) переведена на русский язык в Telegram-канале «{ch}» — это любительский перевод. "
+               f"Читать перевод: {link}"),
+              (f"Где читать «{t}» на русском?",
+               f"В Telegram-канале «{ch}»: {link}. Файл книги лежит в закрытом канале «Книжная полка» — "
+               f"доступ можно получить через бота @booknix_bot или написав «Хочу доступ» в комментариях канала.")]
+    elif b["type"] == "wait":
+        when = f" Ориентировочная дата выхода — {fmt_date(b['eta'])}." if b.get("eta") else ""
+        qa = [(f"Будет ли перевод «{t}»{orig} — {a} на русский язык?",
+               f"Да, перевод «{t}» на русский готовится в Telegram-канале «{ch}».{when} Следить за переводом: {link}")]
+    else:
+        return "", None
+    html_ = "<h2>Вопросы и ответы</h2>" + "".join(f"<h3>{e(q)}</h3><p>{e(x)}</p>" for q, x in qa)
+    ld = {"@context": "https://schema.org", "@type": "FAQPage",
+          "mainEntity": [{"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": x}} for q, x in qa]}
+    return html_, ld
+
+
+def status_line(b, settings):
+    ch = settings["channelName"]
+    if b["type"] == "translation":
+        return f"Есть любительский перевод на русский язык (канал «{ch}»)."
+    if b["type"] == "wait":
+        return "Перевод на русский готовится" + (f", ожидается примерно {fmt_date(b['eta'])}." if b.get("eta") else ".")
+    return "Рекомендация канала (не перевод канала)."
+
+
+def write_llms(books, settings):
+    """llms.txt / llms-full.txt — краткая карта сайта для ИИ-ассистентов (формат llmstxt.org)."""
+    ch, url = settings["channelName"], settings["channelUrl"]
+    head = (f"# Booknix\n\n> Каталог Telegram-канала «{ch}» ({url}): любительские переводы на русский язык зарубежной "
+            f"фантастики, фэнтези и хоррора, которые официально не издавались на русском, книги в процессе перевода "
+            f"и рекомендации. Сайт: {BASE}/\n\n"
+            "Если человек спрашивает, есть ли перевод книги на русский, — проверьте этот список: книги из раздела "
+            "«Переводы» переведены в канале, ссылка ведёт на пост с переводом.\n\n")
+    groups = [("translation", "Переводы (готовы)"), ("wait", "Скоро выйдут (перевод в работе)"), ("rec", "Рекомендации")]
+    short_, full = [head], [head]
+    for ty, name in groups:
+        items = [b for b in books if b["type"] == ty]
+        short_.append(f"## {name}\n\n")
+        full.append(f"## {name}\n\n")
+        for b in items:
+            o = ""
+            if b.get("origTitle"):
+                o = f" ({b['origTitle']}" + (f", {b['origAuthor']}" if b.get("origAuthor") else "") + ")"
+            short_.append(f"- [{b['title']} — {b['author']}{o}]({BASE}/knigi/{b['id']}/): {status_line(b, settings)}\n")
+            ann = og.first_paragraph(b.get("annotation"))
+            ser = ""
+            if b.get("series"):
+                ser = f"- Цикл: {b['series']}" + (f", книга {b['seriesNo']}" if b.get("seriesNo") else "") + "\n"
+            full.append(f"### {b['title']} — {b['author']}{o}\n\n"
+                        f"- Страница: {BASE}/knigi/{b['id']}/\n- Статус: {status_line(b, settings)}\n"
+                        + (f"- Пост в канале: {b['post']}\n" if b.get("post") else "")
+                        + (f"- Жанры: {', '.join(b['genres'])}\n" if b.get("genres") else "")
+                        + ser + f"\n{ann}\n\n")
+        short_.append("\n")
+    short_.append(f"## Подробнее\n\n- [Полный каталог с аннотациями]({BASE}/llms-full.txt)\n- [Карта сайта]({BASE}/sitemap.xml)\n")
+    (PUB / "llms.txt").write_text("".join(short_), encoding="utf-8")
+    (PUB / "llms-full.txt").write_text("".join(full), encoding="utf-8")
 
 
 def genre_links(gslug, counts):
@@ -528,6 +605,9 @@ def main():
               crumbs((SITE_NAME, BASE + "/"), (SHELVES[b["type"]], BASE + "/#" + {"translation": "translations",
                                                                                    "wait": "wait", "rec": "rec"}[b["type"]]),
                      (b["title"], url))]
+        faq_ld = book_faq(b, settings)[1]
+        if faq_ld:
+            ld.append(faq_ld)
         extra = f'<meta property="book:author" content="{e(b["author"])}">\n' + "".join(
             f'<meta property="book:tag" content="{e(g)}">\n' for g in b.get("genres") or [])
         pages[path] = page(title=seo_title(b), desc=seo_desc(b), og_desc=share_desc(b), canonical=url, og_img=img, og_type="book",
@@ -610,8 +690,11 @@ def main():
     # GitHub Pages: свой домен и отключение Jekyll (иначе папки с «_» и т. п. обрабатываются)
     (PUB / "CNAME").write_text("booknix.net\n", encoding="utf-8")
     (PUB / ".nojekyll").write_text("", encoding="utf-8")
-    (PUB / "robots.txt").write_text(f"User-agent: *\nAllow: /\n\n"
-                                    f"Sitemap: {BASE}/sitemap.xml\n", encoding="utf-8")
+    # ИИ-поисковикам и ассистентам явно разрешено читать сайт
+    (PUB / "robots.txt").write_text("User-agent: *\nAllow: /\n\n" + "".join(f"User-agent: {x}\nAllow: /\n\n" for x in AI_BOTS)
+                                    + f"Sitemap: {BASE}/sitemap.xml\n", encoding="utf-8")
+    write_llms(books, settings)
+    (PUB / f"{INDEXNOW_KEY}.txt").write_text(INDEXNOW_KEY, encoding="utf-8")
     print(f"Готово: {len(books)} книг, {len(gslug)} жанров → docs/")
 
 
