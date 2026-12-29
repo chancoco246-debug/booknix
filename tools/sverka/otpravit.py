@@ -18,9 +18,10 @@ else:
             cfg = json.load(open(cfg_path, encoding="utf-8"))
         except Exception:
             cfg = {}
-        key = cfg.get("bot_key") or getpass.getpass("Ключ бота (часть ссылки проверки после key=; ввод не виден): ").strip()
+        key = cfg.get("bot_key") or input("Ключ бота (часть ссылки проверки после key=; вставьте правой кнопкой мыши или Ctrl+V): ").strip()
         req = urllib.request.Request(BOT_URL + "/import", data=json.dumps({"ids": ids}).encode(), method="POST",
-                                     headers={"content-type": "application/json", "x-booknix-key": key})
+                                     headers={"content-type": "application/json", "x-booknix-key": key,
+                                              "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) BooknixSverka/1.0"})
         try:
             with urllib.request.urlopen(req, timeout=60) as r:
                 res = json.loads(r.read().decode())
@@ -30,7 +31,7 @@ else:
                 cfg["bot_key"] = key
                 json.dump(cfg, open(cfg_path, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
         except urllib.error.HTTPError as e:
-            print("\nБот отказал:", e.code, e.read().decode()[:200], "\nПроверьте ключ.")
+            print("\nБот отказал:", e.code, e.read().decode()[:200], "\nПроверьте ключ (ошибка 403 «неверный ключ»).")
         except Exception as e:
             print("\nНе удалось связаться с ботом:", e)
 input("\nНажмите Enter, чтобы закрыть…")

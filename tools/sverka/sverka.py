@@ -257,10 +257,11 @@ async def main():
     print(f"\nСписок сохранён: {out}")
 
     if only_priv and yes("\nПередать список боту? Он перепроверит каждого, предупредит и через 24 часа уберёт с Книжной полки (с разбаном)"):
-        key = cfg.get("bot_key") or getpass.getpass("Ключ бота (WEBHOOK_SECRET из Cloudflare; ввод не виден): ").strip()
+        key = cfg.get("bot_key") or input("Ключ бота (часть ссылки проверки после key=; вставьте правой кнопкой мыши или Ctrl+V): ").strip()
         body = json.dumps({"ids": [u.id for u in only_priv]}).encode()
         req = urllib.request.Request(BOT_URL + "/import", data=body, method="POST",
-                                     headers={"content-type": "application/json", "x-booknix-key": key})
+                                     headers={"content-type": "application/json", "x-booknix-key": key,
+                                              "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) BooknixSverka/1.0"})
         try:
             with urllib.request.urlopen(req, timeout=60) as r:
                 res = json.loads(r.read().decode())
