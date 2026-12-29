@@ -21,6 +21,6 @@ if not defined PY (
 )
 echo Using: %PY%
 echo Installing / updating telethon...
-%PY% -m pip install --quiet --disable-pip-version-check --upgrade telethon
+%PY% -m pip install --quiet --disable-pip-version-check --upgrade telethon qrcode
 %PY% sverka.py
 pause

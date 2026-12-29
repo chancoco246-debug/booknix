@@ -25,7 +25,8 @@ SESSION = os.path.join(HERE, "sverka")  # файл sverka.session — это в�
 
 try:
     from telethon import TelegramClient
-    from telethon.errors import UserNotParticipantError
+    from telethon.errors import (UserNotParticipantError, SessionPasswordNeededError, PhoneCodeInvalidError,
+                                 PhoneCodeExpiredError, PasswordHashInvalidError, FloodWaitError)
     from telethon.tl.functions.channels import GetFullChannelRequest, GetParticipantRequest
     from telethon.tl.types import Channel, ChannelParticipantsAdmins
 except ImportError:
@@ -41,6 +42,80 @@ def ask(prompt, default=None):
 
 def yes(prompt):
     return input(f"{prompt} (д/н): ").strip().lower() in ("д", "да", "y", "yes", "l")
+
+
+async def password_step(client):
+    for _ in range(3):
+        pw = getpass.getpass("Пароль двухэтапной проверки (облачный пароль Telegram; ввод не виден): ")
+        try:
+            await client.sign_in(password=pw)
+            return True
+        except PasswordHashInvalidError:
+            print("Неверный пароль, попробуйте ещё раз.")
+    return False
+
+
+async def login_qr(client):
+    try:
+        import qrcode
+    except ImportError:
+        print("Нет библиотеки qrcode — запустите через ЗАПУСК.bat. Пробую вход по коду.")
+        return False
+    print("\nВход по QR-коду. На телефоне: Telegram → Настройки → Устройства → «Подключить устройство»")
+    print("и наведите камеру на код ниже (если не читается — разверните окно на весь экран).\n")
+    qr = await client.qr_login()
+    for _ in range(5):
+        q = qrcode.QRCode(border=1)
+        q.add_data(qr.url)
+        q.print_ascii(invert=True)
+        try:
+            await qr.wait(timeout=60)
+            return True
+        except SessionPasswordNeededError:
+            return await password_step(client)
+        except asyncio.TimeoutError:
+            print("\nКод устарел, показываю новый…\n")
+            await qr.recreate()
+    return False
+
+
+async def login_code(client):
+    phone = ask("Ваш номер телефона в Telegram (например +351…)")
+    try:
+        await client.send_code_request(phone)
+    except FloodWaitError as e:
+        print(f"Telegram просит подождать {e.seconds // 60 + 1} мин перед новым кодом. Попробуйте вход по QR-коду.")
+        return False
+    except Exception as e:
+        print("Telegram не отправил код:", e, "\nПопробуйте вход по QR-коду.")
+        return False
+    print("Код придёт в Telegram (в чат «Telegram» на другом устройстве). Не пересылайте его никому.")
+    for _ in range(3):
+        code = ask("Код из Telegram").replace(" ", "")
+        if not code:
+            continue
+        try:
+            await client.sign_in(phone=phone, code=code)
+            return True
+        except SessionPasswordNeededError:
+            return await password_step(client)
+        except PhoneCodeInvalidError:
+            print("Неверный код, введите ещё раз (новый код не запрашиваю).")
+        except PhoneCodeExpiredError:
+            print("Код устарел. Запустите программу заново или войдите по QR-коду.")
+            return False
+    return False
+
+
+async def login(client):
+    await client.connect()
+    if await client.is_user_authorized():
+        return True
+    print("\nКак войти в Telegram?\n  1. По QR-коду с телефона (рекомендую)\n  2. По коду из Telegram")
+    if ask("Выберите 1 или 2", "1") != "2":
+        if await login_qr(client):
+            return True
+    return await login_code(client)
 
 
 def load_cfg():
@@ -103,11 +178,11 @@ async def main():
         save_cfg(cfg)
 
     client = TelegramClient(SESSION, cfg["api_id"], cfg["api_hash"], flood_sleep_threshold=600)
-    await client.start(
-        phone=lambda: ask("Ваш номер телефона в Telegram (например +351…)"),
-        code_callback=lambda: ask("Код, который пришёл в Telegram"),
-        password=lambda: getpass.getpass("Пароль двухэтапной проверки (если есть; ввод не виден): "),
-    )
+    if not await login(client):
+        print("\nВойти не получилось. Если Telegram ругается на слишком много кодов — подождите пару часов")
+        print("или войдите по QR-коду (пункт 1).")
+        await client.disconnect()
+        return
     me = await client.get_me()
     print(f"\nВы вошли как: {uname(me)[0]} {uname(me)[1]}")
 
