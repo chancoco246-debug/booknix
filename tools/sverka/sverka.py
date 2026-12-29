@@ -46,9 +46,18 @@ def yes(prompt):
 
 async def password_step(client):
     for _ in range(3):
-        pw = getpass.getpass("Пароль двухэтапной проверки (облачный пароль Telegram; ввод не виден): ")
+        pw = getpass.getpass("Облачный пароль Telegram (двухэтапная проверка; ввод не виден): ")
+        if not pw:
+            print("Пароль пустой — введите его (Настройки → Конфиденциальность → Двухэтапная проверка).")
+            continue
         try:
-            await client.sign_in(password=pw)
+            # после входа по QR-коду пароль проверяем напрямую (sign_in(password=…) так не умеет)
+            from telethon.password import compute_check
+            from telethon.tl.functions.account import GetPasswordRequest
+            from telethon.tl.functions.auth import CheckPasswordRequest
+            info = await client(GetPasswordRequest())
+            r = await client(CheckPasswordRequest(compute_check(info, pw)))
+            client._on_login(r.user)
             return True
         except PasswordHashInvalidError:
             print("Неверный пароль, попробуйте ещё раз.")
