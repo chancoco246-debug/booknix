@@ -3,3 +3,4 @@ __pycache__/
 tools/sverka/*.session
 tools/sverka/sverka_config.json
 tools/sverka/*.csv
+__pycache__/
