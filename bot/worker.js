@@ -279,10 +279,11 @@ function listScreen(title, list, page, cb, extra) {
   const pages = Math.max(1, Math.ceil(list.length / PAGE));
   page = Math.min(Math.max(0, page), pages - 1);
   const slice = list.slice(page * PAGE, page * PAGE + PAGE);
-  const rows = slice.map((b) => [{
-    text: cut(`${b.t} — ${b.a}${b.ty === "wait" && b.eta ? ` · ≈${fmtDate(b.eta)}` : ""}`, 60),
-    callback_data: `k:${b.k}`,
-  }]);
+  // Telegram не умеет переносить текст на кнопках: полное название с автором — в тексте сообщения
+  // (там длинные названия спокойно переносятся на 2 строки), на кнопке — номер и название
+  const n0 = page * PAGE;
+  const rows = slice.map((b, i) => [{ text: cut(`${n0 + i + 1}. ${b.t}`, 64), callback_data: `k:${b.k}` }]);
+  const lines = slice.map((b, i) => `${n0 + i + 1}. <b>${esc(b.t)}</b> — ${esc(b.a)}${b.ty === "wait" && b.eta ? ` · ≈${esc(fmtDate(b.eta))}` : ""}`);
   if (pages > 1) {
     rows.push([
       page > 0 ? { text: "‹ Назад", callback_data: `${cb}:${page - 1}` } : { text: " ", callback_data: "noop" },
@@ -292,7 +293,7 @@ function listScreen(title, list, page, cb, extra) {
   }
   if (extra) rows.push(...extra);
   rows.push([menuBtn]);
-  let text = `<b>${esc(title)}</b> — ${books(list.length)}`;
+  let text = `<b>${esc(title)}</b> — ${books(list.length)}\n\n${lines.join("\n")}`;
   if (!list.length) text = `<b>${esc(title)}</b>\n\nПока пусто.`;
   return { text, kb: rows };
 }
