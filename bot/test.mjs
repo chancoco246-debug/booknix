@@ -119,7 +119,7 @@ const html = await s.text();
 check(s.status === 200 && !html.includes("❌"), "страница /setup — всё ✅");
 check(calls.some((c) => c.method === "setWebhook" && c.body.url === "https://bot.example/tg"), "setup ставит webhook");
 check(calls.some((c) => c.method === "setChatMenuButton" && c.body.menu_button.type === "commands"), "слева внизу — кнопка «Меню»");
-check(calls.some((c) => c.method === "setMyCommands" && c.body.commands.length === 9), "9 команд в меню");
+check(calls.some((c) => c.method === "setMyCommands" && c.body.commands.length === 10), "10 команд в меню");
 r = await send(msg(1, "/translations"));
 check(/Мои переводы/.test(r.calls[0].body.text), "/translations — полка переводов");
 r = await send(msg(1, "/catalog"));
@@ -179,6 +179,9 @@ check(sw.filter((c) => !["sendMessage"].includes(c.method)).length <= 50, "в л
 SUBS["-1009"].push(801);
 r = await send(cm(PRIVC, 801, "member"));
 check(r.calls.some((c) => c.method === "sendMessage" && c.body.chat_id === 801 && /24 часов/.test(c.body.text)), "вступил на полку без основного — 24 часа");
+r = await send(msg(1, "/popular"));
+check(/Популярное/.test(r.calls[0].body.text) && /30 дней/.test(r.calls[0].body.text) && cbOk(r.calls[0]), "/popular — книги, которые чаще открывают");
+console.log("   |", r.calls[0].body.text.split("\n").slice(0, 6).join(" / "));
 r = await send(msg(1, "/stats"));
 const stt = r.calls.find((c) => c.method === "sendMessage");
 check(stt && /Статистика бота/.test(stt.body.text) && /Всего пользователей: 3/.test(stt.body.text) && /Книжная полка: 250/.test(stt.body.text) && /Основной канал: 4200/.test(stt.body.text) && /не подписаны на основной: 1<\/b>/.test(stt.body.text) && /Частые запросы/.test(stt.body.text) && /Чаще открывают/.test(stt.body.text), "/stats — владельцу статистика");

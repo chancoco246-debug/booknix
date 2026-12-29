@@ -596,6 +596,7 @@ BOT_DEFAULT = {
         {"label": "🔓 Без цензуры", "action": "shelf", "arg": "uncensored"},
         {"label": "⭐ Рекомендации", "action": "shelf", "arg": "rec"},
         {"label": "🔥 Новинки", "action": "new", "arg": "12"},
+        {"label": "📈 Популярное", "action": "popular", "arg": "20"},
         {"label": "🗂 Жанры", "action": "genres", "arg": ""},
         {"label": "🎲 Случайная книга", "action": "random", "arg": ""},
         {"label": "📖 Открыть каталог", "action": "catalog", "arg": ""},

@@ -33,6 +33,11 @@
     "arg": "12"
    },
    {
+    "label": "📈 Популярное",
+    "action": "popular",
+    "arg": "20"
+   },
+   {
     "label": "🗂 Жанры",
     "action": "genres",
     "arg": ""

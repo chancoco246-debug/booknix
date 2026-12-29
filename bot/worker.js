@@ -409,6 +409,27 @@ async function sendCard(env, d, chatId, b) {
   }
 }
 
+/* популярное: книги, которые чаще открывали в боте (карточки — из поиска, полок, inline) за 30 дней */
+async function popularList(env, d, n) {
+  const D = await db(env).catch(() => null);
+  if (!D) return [];
+  const r = await D.prepare("SELECT key, SUM(n) AS n FROM events WHERE day >= ?1 AND kind IN ('book', 'pick') GROUP BY key ORDER BY n DESC LIMIT ?2")
+    .bind(day(29), n).all().catch(() => ({ results: [] }));
+  const byId = {};
+  for (const b of d.books) byId[b.id] = b;
+  return (r.results || []).map((x) => byId[x.key]).filter(Boolean);
+}
+async function popularScreen(env, d, n, page, cb, label = "Популярное") {
+  const l = await popularList(env, d, n);
+  if (l.length < 3) {
+    return { text: `<b>${esc(label)}</b>\n\nПока мало данных — список соберётся, когда читатели начнут открывать книги в боте. А пока загляните в новинки.`,
+      kb: [[{ text: "🔥 Новинки", callback_data: "n:-1" }], [menuBtn]] };
+  }
+  const sc = listScreen(label, l, page, cb);
+  sc.text = sc.text.replace("\n\n", "\n<i>Чаще всего открывают в боте за последние 30 дней</i>\n\n");
+  return sc;
+}
+
 async function runButton(env, d, chatId, i, msg) {
   const b = (d.buttons || [])[i];
   if (!b) return show(env, chatId, menuScreen(env, d), msg);
@@ -436,6 +457,10 @@ async function runButton(env, d, chatId, i, msg) {
       if (r) return sendCard(env, d, chatId, r);
       return;
     }
+    case "popular": {
+      const n = Math.min(Math.max(parseInt(b.arg, 10) || 20, 3), 40);
+      return show(env, chatId, await popularScreen(env, d, n, 0, `P:${i}`, b.label.replace(/^\W+\s*/u, "") || "Популярное"), msg);
+    }
     case "text":
       return show(env, chatId, { text: esc(b.arg || ""), kb: [[menuBtn]] }, msg);
     default:
@@ -452,6 +477,7 @@ const COMMANDS = [
   ["rec", "Рекомендации"],
   ["uncensored", "Без цензуры"],
   ["new", "Новинки"],
+  ["popular", "Популярное"],
   ["genres", "Жанры"],
   ["random", "Случайная книга"],
 ];
@@ -467,6 +493,7 @@ async function runCommand(env, d, chatId, cmd) {
   }
   if (cmd === "new") return show(env, chatId, listScreen("Новинки", d.books.filter((x) => x.ty !== "wait").slice(0, 12), 0, "n:-1"));
   if (cmd === "genres") return show(env, chatId, genresScreen(d, 0));
+  if (cmd === "popular") return show(env, chatId, await popularScreen(env, d, 20, 0, "P:-1"));
   if (cmd === "random") {
     const pool = d.books.filter((x) => x.ty !== "wait");
     const r = pool[Math.floor(Math.random() * pool.length)];
@@ -555,6 +582,11 @@ async function onCallback(env, q) {
       const n = Math.min(Math.max(parseInt(btn && btn.arg, 10) || 12, 1), 40);
       const l = d.books.filter((x) => x.ty !== "wait").slice(0, n);
       return show(env, chatId, listScreen((btn && btn.label.replace(/^\W+\s*/u, "")) || "Новинки", l, +b || 0, `n:${a}`), q.message);
+    }
+    case "P": {
+      const btn = (d.buttons || [])[+a];
+      const n = Math.min(Math.max(parseInt(btn && btn.arg, 10) || 20, 3), 40);
+      return show(env, chatId, await popularScreen(env, d, n, +b || 0, `P:${a}`, (btn && btn.label.replace(/^\W+\s*/u, "")) || "Популярное"), q.message);
     }
     case "k": {
       const book = d.byKey[a];
