@@ -92,11 +92,18 @@ def clean(v):
 def seo_title(b):
     """Заголовок вкладки и выдачи: под то, как книги реально ищут."""
     base = f"{b['title']} — {b['author']}"
+    orig = clean(b.get("origTitle"))
     tail = {"translation": "читать на русском в переводе",
             "wait": "перевод на русский, дата выхода",
             "rec": "о чём книга, аннотация"}[b["type"]]
-    for t in (f"{base}: {tail} | {SITE_NAME}", f"{base}: {tail}", f"{base} | {SITE_NAME}"):
-        if len(t) <= 75:
+    short_tail = {"translation": "перевод на русский", "wait": "перевод на русский", "rec": "о чём книга"}[b["type"]]
+    # оригинальное название тоже ищут («The Wicker Husband на русском»), поэтому оно в заголовке, если влезает
+    opts = []
+    if orig and orig.lower() != b["title"].lower():
+        opts += [f"{base} ({orig}): {tail} | {SITE_NAME}", f"{base} ({orig}): {tail}", f"{base} ({orig}): {short_tail}"]
+    opts += [f"{base}: {tail} | {SITE_NAME}", f"{base}: {tail}", f"{base}: {short_tail}", f"{base} | {SITE_NAME}"]
+    for t in opts:
+        if len(t) <= 90:
             return t
     return base
 
@@ -240,6 +247,107 @@ def page(*, title, desc, canonical, og_desc=None, og_img, og_type, jsonld, body,
 
 # ---------- статичный HTML (для поисковиков и без JS) ----------
 
+AUTH_PATH, SER_PATH = {}, {}
+
+
+def author_link(name):
+    return f'<a href="{AUTH_PATH[name]}">{e(name)}</a>' if name in AUTH_PATH else e(name)
+
+
+def status_short(b):
+    return {"translation": "есть перевод на русский", "wait": "перевод готовится" + (f", примерно {fmt_date(b['eta'])}" if b.get("eta") else ""),
+            "rec": "рекомендация"}[b["type"]]
+
+
+def ser_sorted(items):
+    def num(x):
+        try:
+            return float(str(x.get("seriesNo") or "").replace(",", "."))
+        except ValueError:
+            return 999
+    return sorted(items, key=lambda x: (num(x), x.get("added") or 0))
+
+
+def faq_block(qa):
+    html_ = "<h2>Вопросы и ответы</h2>" + "".join(f"<h3>{e(q)}</h3><p>{e(x)}</p>" for q, x in qa)
+    ld = {"@context": "https://schema.org", "@type": "FAQPage",
+          "mainEntity": [{"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": x}} for q, x in qa]}
+    return html_, ld
+
+
+def author_page(name, items, settings):
+    ch = settings["channelName"]
+    orig = next((clean(b.get("origAuthor")) for b in items if b.get("origAuthor")), "")
+    tr = [b for b in items if b["type"] == "translation"]
+    wt = [b for b in items if b["type"] == "wait"]
+    title = next(t for t in (f"{name} — книги на русском: переводы и новинки | {SITE_NAME}",
+                             f"{name} — книги на русском | {SITE_NAME}", f"{name} | {SITE_NAME}") if len(t) <= 78 or t.endswith(f"{name} | {SITE_NAME}"))
+    parts = []
+    if tr:
+        parts.append(f"{len(tr)} в любительском переводе на русский")
+    if wt:
+        parts.append(f"{len(wt)} скоро")
+    desc = short(f"Книги {name}" + (f" ({orig})" if orig else "") + f" на Booknix: {len(items)} {plural(len(items), 'книга', 'книги', 'книг')}"
+                 + (" — " + ", ".join(parts) if parts else "") + ". " + ", ".join(f"«{b['title']}»" for b in items[:4]) + ".", 165)
+    qa = []
+    if tr or wt:
+        a = ""
+        if tr:
+            a += f"В Telegram-канале «{ch}» переведены: " + "; ".join(f"«{b['title']}»" + (f" ({b['origTitle']})" if b.get("origTitle") else "") for b in tr) + ". "
+        if wt:
+            a += "Готовится перевод: " + "; ".join(f"«{b['title']}»" + (f" — примерно {fmt_date(b['eta'])}" if b.get("eta") else "") for b in wt) + ". "
+        qa.append((f"Какие книги {name} переведены на русский?", (a + f"Все переводы — в канале {settings['channelUrl']}").strip()))
+    faq_html, faq_ld = faq_block(qa) if qa else ("", None)
+    body = (f'<main class="seo"><nav><a href="/">Booknix</a> › Авторы</nav><h1>{e(name)}</h1>'
+            + (f"<p>{e(orig)}</p>" if orig else "")
+            + f"<p>{len(items)} {plural(len(items), 'книга', 'книги', 'книг')} на Booknix.</p><ul>"
+            + "".join(f'<li><a href="/knigi/{e(b["id"])}/">{e(b["title"])}</a>'
+                      + (f' ({e(b["origTitle"])})' if b.get("origTitle") else "") + f' — {e(status_short(b))}</li>' for b in items)
+            + "</ul>" + faq_html + f'<p><a href="{e(settings["channelUrl"])}">Telegram-канал {e(ch)}</a></p></main>')
+    person = {"@type": "Person", "name": name}
+    if orig:
+        person["alternateName"] = orig
+    ld = [{"@context": "https://schema.org", "@type": "CollectionPage", "name": f"{name}: книги", "inLanguage": "ru",
+           "description": desc, "about": person}, item_list(name, items)]
+    if faq_ld:
+        ld.append(faq_ld)
+    return title, desc, body, ld
+
+
+def series_page(name, items, settings):
+    ch = settings["channelName"]
+    orig = next((clean(b.get("seriesOrig")) for b in items if b.get("seriesOrig")), "")
+    authors = ", ".join(dict.fromkeys(b["author"] for b in items))
+    title = next(t for t in (f"Цикл «{name}» — порядок книг и перевод на русский | {SITE_NAME}",
+                             f"Цикл «{name}» — порядок книг и перевод на русский", f"Цикл «{name}» — порядок книг | {SITE_NAME}",
+                             f"Цикл «{name}» | {SITE_NAME}") if len(t) <= 78 or t.endswith(f"» | {SITE_NAME}"))
+    order = "; ".join((f"{b['seriesNo']}. " if b.get("seriesNo") else "") + f"«{b['title']}»" for b in items)
+    desc = short(f"Цикл «{name}»" + (f" ({orig})" if orig else "") + f" — {authors}. Книги по порядку: {order}. Что переведено на русский и где читать.", 165)
+    tr = [b for b in items if b["type"] == "translation"]
+    wt = [b for b in items if b["type"] == "wait"]
+    qa = [(f"В каком порядке читать цикл «{name}»?", f"По порядку: {order}.")]
+    if tr or wt:
+        a = ""
+        if tr:
+            a += "В любительском переводе на русский (канал «" + ch + "») есть: " + "; ".join(f"«{b['title']}»" for b in tr) + ". "
+        if wt:
+            a += "Готовится перевод: " + "; ".join(f"«{b['title']}»" + (f" — примерно {fmt_date(b['eta'])}" if b.get("eta") else "") for b in wt) + ". "
+        qa.append((f"Переведён ли цикл «{name}» на русский?", a.strip()))
+    faq_html, faq_ld = faq_block(qa)
+    body = (f'<main class="seo"><nav><a href="/">Booknix</a> › Циклы</nav><h1>Цикл «{e(name)}»</h1>'
+            + (f"<p>{e(orig)}</p>" if orig else "") + f"<p>Автор: {', '.join(author_link(a) for a in dict.fromkeys(b['author'] for b in items))}</p>"
+            + "<h2>Книги цикла по порядку</h2><ol>"
+            + "".join(f'<li><a href="/knigi/{e(b["id"])}/">{e(b["title"])}</a>'
+                      + (f' ({e(b["origTitle"])})' if b.get("origTitle") else "") + f' — {e(status_short(b))}</li>' for b in items)
+            + "</ol>" + faq_html + f'<p><a href="{e(settings["channelUrl"])}">Telegram-канал {e(ch)}</a></p></main>')
+    bs = {"@type": "BookSeries", "name": name}
+    if orig:
+        bs["alternateName"] = orig
+    ld = [{"@context": "https://schema.org", "@type": "CollectionPage", "name": f"Цикл «{name}»", "inLanguage": "ru",
+           "description": desc, "about": bs}, item_list(name, items), faq_ld]
+    return title, desc, body, ld
+
+
 def book_li(b):
     return f'<li><a href="/knigi/{e(b["id"])}/">{e(b["title"])}</a> — {e(b["author"])}</li>'
 
@@ -270,7 +378,9 @@ def book_static(b, settings, by_series, books, gslug):
     genres = " · ".join(gtag(g, gslug) for g in b.get("genres") or [])
     series = ""
     if b.get("series"):
-        series = f" — цикл «{e(b['series'])}»" + (f", книга {e(b['seriesNo'])}" if b.get("seriesNo") else "")
+        sp = SER_PATH.get(b["series"].lower())
+        sname = f'<a href="{sp}">{e(b["series"])}</a>' if sp else e(b["series"])
+        series = f" — цикл «{sname}»" + (f", книга {e(b['seriesNo'])}" if b.get("seriesNo") else "")
     others = by_series.get(b.get("series", "").lower(), [])
     olist = ""
     if len(others) > 1:
@@ -289,7 +399,7 @@ def book_static(b, settings, by_series, books, gslug):
     cta = {"translation": "Читать перевод в Telegram", "wait": "Следить за переводом в Telegram",
            "rec": "Обсуждение книги в Telegram"}[b["type"]]
     return (f'<main class="seo"><nav><a href="/">Booknix</a> › {e(SHELVES[b["type"]])}</nav>{img}'
-            f'<h1>{e(b["title"])}</h1><p>{e(b["author"])}{series}</p>'
+            f'<h1>{e(b["title"])}</h1><p>{author_link(b["author"])}{series}</p>'
             + (f"<p>Оригинал: {e(orig)}</p>" if orig else "")
             + (f"<p>{meta}</p>" if meta else "") + (f"<p>Жанры: {genres}</p>" if genres else "")
             + eta + "<h2>Аннотация</h2>" + "".join(f"<p>{e(p)}</p>" for p in paras) + note
@@ -389,6 +499,11 @@ def home_static(books, settings, gslug, counts):
     if unc:
         out.append('<h2><a href="/bez-cenzury/">Без цензуры</a></h2><ul>' + "".join(book_li(b) for b in unc) + "</ul>")
     out.append("<h2>Жанры</h2>" + genre_links(gslug, counts))
+    if AUTH_PATH:
+        out.append("<h2>Авторы</h2><ul>" + "".join(f'<li><a href="{p}">{e(a)}</a></li>' for a, p in sorted(AUTH_PATH.items())) + "</ul>")
+    if SER_PATH:
+        out.append("<h2>Циклы</h2><ul>" + "".join(f'<li><a href="{p}">{e(next(b["series"] for b in books if (b.get("series") or "").strip().lower() == k))}</a></li>'
+                                                  for k, p in sorted(SER_PATH.items())) + "</ul>")
     out.append(f'<p><a href="{e(settings["channelUrl"])}">Telegram-канал {e(settings["channelName"])}</a></p></main>')
     return "".join(out)
 
@@ -550,6 +665,33 @@ def main():
     og_urls = {}
     counts = Counter(g for b in books if b["type"] != "wait" for g in b.get("genres") or [])
     gslug = {g: slugify(g) for g, n in counts.items() if n >= GENRE_MIN}
+    # авторы и циклы, у которых на сайте 2+ книги, получают свои страницы
+    by_author, by_ser = {}, {}
+    for b in books:
+        by_author.setdefault(b["author"], []).append(b)
+        if b.get("series"):
+            by_ser.setdefault(b["series"].strip().lower(), []).append(b)
+    AUTH_PATH.clear(); SER_PATH.clear()
+    authors = {a: ser_sorted(l) if len({x.get("series") for x in l}) == 1 else l for a, l in by_author.items() if len(l) >= 2}
+    used = set()
+    for a in sorted(authors):
+        sl = slugify(a)
+        while sl in used:
+            sl += "-2"
+        used.add(sl)
+        AUTH_PATH[a] = f"/avtor/{sl}/"
+    series_pages = {}
+    used = set()
+    for k, l in sorted(by_ser.items()):
+        if len(l) < 2:
+            continue
+        name = ser_sorted(l)[0]["series"].strip()
+        sl = slugify(name)
+        while sl in used:
+            sl += "-2"
+        used.add(sl)
+        SER_PATH[k] = f"/cikl/{sl}/"
+        series_pages[k] = (name, ser_sorted(l))
     gtitles = {g: genre_title(g, counts[g]) for g in gslug}
 
     GA_HEAD = ga_head(settings.get("gaId"))
@@ -557,7 +699,11 @@ def main():
     payload = {"settings": settings, "books": books, "homeTitle": HOME_TITLE,
                "seo": {b["id"]: seo_title(b) for b in books},
                "genres": {g: {"slug": gslug[g], "title": gtitles[g]} for g in gslug},
-               "uncTitle": UNC_TITLE, "uncIntro": UNC_INTRO}
+               "uncTitle": UNC_TITLE, "uncIntro": UNC_INTRO,
+               "pages": {**{"a:" + a: {"path": AUTH_PATH[a], "kind": "author", "name": a, "h": a,
+                                      "title": author_page(a, l, settings)[0]} for a, l in authors.items()},
+                         **{"s:" + k: {"path": SER_PATH[k], "kind": "series", "name": nm, "h": f"Цикл «{nm}»",
+                                      "title": series_page(nm, l, settings)[0]} for k, (nm, l) in series_pages.items()}}}
     data_js = "window.BOOKNIX=" + json.dumps(payload, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/") + ";"
     data_url = asset("books.js", data_js)
     app_url = asset("app.js", (ROOT / "src/app.js").read_text(encoding="utf-8"))
@@ -631,6 +777,28 @@ def main():
         pages[path] = page(title=gtitles[g], desc=desc, canonical=BASE + path, og_img=og_collage("zhanr-" + sl, items, f"{g}: {len(items)} {plural(len(items), 'книга', 'книги', 'книг')}"),
                            og_type="website", jsonld=ld, body=genre_static(g, items, gslug, counts), scripts=scripts)
         write_dir_page(PUB / "zhanr" / sl, pages[path])
+
+    # авторы и циклы
+    prune(PUB / "avtor", {p.strip("/").split("/")[1] for p in AUTH_PATH.values()})
+    for a, l in authors.items():
+        path = AUTH_PATH[a]
+        title, desc, body, ld = author_page(a, l, settings)
+        ld[0]["url"] = BASE + path
+        ld.append(crumbs((SITE_NAME, BASE + "/"), (a, BASE + path)))
+        pages[path] = page(title=title, desc=desc, canonical=BASE + path,
+                           og_img=og_collage("avtor-" + path.split("/")[2], l, f"{a}: {len(l)} {plural(len(l), 'книга', 'книги', 'книг')}"),
+                           og_type="website", jsonld=ld, body=body, scripts=scripts)
+        write_dir_page(PUB / "avtor" / path.split("/")[2], pages[path])
+    prune(PUB / "cikl", {p.strip("/").split("/")[1] for p in SER_PATH.values()})
+    for k, (nm, l) in series_pages.items():
+        path = SER_PATH[k]
+        title, desc, body, ld = series_page(nm, l, settings)
+        ld[0]["url"] = BASE + path
+        ld.append(crumbs((SITE_NAME, BASE + "/"), (f"Цикл «{nm}»", BASE + path)))
+        pages[path] = page(title=title, desc=desc, canonical=BASE + path,
+                           og_img=og_collage("cikl-" + path.split("/")[2], l, f"Цикл «{nm}»: {len(l)} {plural(len(l), 'книга', 'книги', 'книг')}"),
+                           og_type="website", jsonld=ld, body=body, scripts=scripts)
+        write_dir_page(PUB / "cikl" / path.split("/")[2], pages[path])
 
     # без цензуры
     unc = [b for b in books if is_unc(b)]

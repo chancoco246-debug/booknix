@@ -9,7 +9,7 @@ function allSeries(){var o={};state.books.forEach(function(b){if(b.series&&!o[sK
 function seriesLabel(b){return esc(b.series)+(b.seriesNo?', книга '+esc(b.seriesNo):'');}
 function seriesBooks(b){if(!b.series)return [];var k=sKey(b.series);return state.books.filter(function(x){return sKey(x.series)===k;}).sort(function(a,c){return ((parseFloat(a.seriesNo)||999)-(parseFloat(c.seriesNo)||999))||((a.added||0)-(c.added||0));});}
 function seriesOrigOf(b){if(b.seriesOrig)return b.seriesOrig;var k=sKey(b.series),f=state.books.filter(function(x){return x.series&&sKey(x.series)===k&&x.seriesOrig;})[0];return f?f.seriesOrig:'';}
-function seriesBlock(b){var list=seriesBooks(b);if(list.length<2)return '';var so=seriesOrigOf(b);return '<div class="series"><h3>Книги цикла «'+esc(b.series)+'»'+(so?' <span class="so">'+esc(so)+'</span>':'')+'</h3><div class="series-list">'+list.map(function(x){var inner=cover(x,92)+'<span class="n">'+(x.seriesNo?'Книга '+esc(x.seriesNo):'Без номера')+'</span><span class="st">'+esc(x.title)+'</span>';return x.id===b.id?'<div class="si cur" aria-current="true">'+inner+'</div>':'<a class="si" href="'+bookUrl(x.id)+'" data-open="'+esc(x.id)+'">'+inner+'</a>';}).join('')+'</div></div>';}
+function seriesBlock(b){var list=seriesBooks(b);if(list.length<2)return '';var so=seriesOrigOf(b);return '<div class="series"><h3>Книги цикла «'+(sPageKey(b.series)?'<a class="plink" href="'+GEN[sPageKey(b.series)].path+'" data-genre="'+esc(sPageKey(b.series))+'">'+esc(b.series)+'</a>':esc(b.series))+'»'+(so?' <span class="so">'+esc(so)+'</span>':'')+'</h3><div class="series-list">'+list.map(function(x){var inner=cover(x,92)+'<span class="n">'+(x.seriesNo?'Книга '+esc(x.seriesNo):'Без номера')+'</span><span class="st">'+esc(x.title)+'</span>';return x.id===b.id?'<div class="si cur" aria-current="true">'+inner+'</div>':'<a class="si" href="'+bookUrl(x.id)+'" data-open="'+esc(x.id)+'">'+inner+'</a>';}).join('')+'</div></div>';}
 var TYPES={translation:"Мой перевод",wait:"Лист ожидания",rec:"Рекомендации"};
 var BADGE={translation:"Мой перевод",progress:"Перевожу сейчас",wait:"Лист ожидания",rec:"Рекомендация"};
 var MONTHS=["января","февраля","марта","апреля","мая","июня","июля","августа","сентября","октября","ноября","декабря"];
@@ -19,10 +19,14 @@ function etaLine(b){return hasEta(b)?'<p class="eta-line">Выход перев�
 var PAL=[["#2b4a6b","#0e1a2a"],["#6b2f3a","#1d0c12"],["#3f5b3a","#111c10"],["#7a5a2a","#22170a"],["#4a3b6e","#140f24"],["#2f6466","#0b1d1e"],["#6e4a3a","#1f130d"],["#384a5e","#0d131b"]];
 var GEN=window.BOOKNIX.genres||{},SEO=window.BOOKNIX.seo||{};
 var UNC="Без цензуры",UNC_URL="/bez-cenzury/";GEN[UNC]={slug:"",title:window.BOOKNIX.uncTitle||"Без цензуры | Booknix"};
+var PAGES=window.BOOKNIX.pages||{},AUTHP={},SERP={};
+Object.keys(PAGES).forEach(function(k){var p=PAGES[k];GEN[k]={slug:"",title:p.title,path:p.path,kind:p.kind,name:p.name,h:p.h};if(p.kind==="author")AUTHP[p.name]=k;else SERP[p.name.toLowerCase()]=k;});
+function aLink(name){var k=AUTHP[name];return k?'<a class="plink" href="'+GEN[k].path+'" data-genre="'+esc(k)+'">'+esc(name)+'</a>':esc(name);}
+function sPageKey(series){return series?SERP[String(series).trim().toLowerCase()]:null;}
 function isUnc(b){return !!b.uncensored||/без\s+цензуры/i.test(b.title||"");}
 var ui={q:(function(){try{return new URLSearchParams(location.search).get("q")||"";}catch(x){return "";}})(),genre:genreFromPath()||"",hero:0,timer:null,openId:idFromPath(),view:(function(){try{return localStorage.getItem("bx-view")==="list"?"list":"grid";}catch(x){return "grid";}})()};
-function genreFromPath(){if(/^\/bez-cenzury\/?$/.test(location.pathname))return UNC;var m=/^\/zhanr\/([^\/]+)\/?$/.exec(location.pathname);if(!m)return null;var sl=decodeURIComponent(m[1]);for(var g in GEN){if(GEN[g].slug===sl)return g;}return null;}
-function genreUrl(g){if(g===UNC)return UNC_URL;return GEN[g]?"/zhanr/"+GEN[g].slug+"/":"/";}
+function genreFromPath(){if(/^\/bez-cenzury\/?$/.test(location.pathname))return UNC;var pp=location.pathname.replace(/\/?$/,"/");for(var pk in PAGES){if(PAGES[pk].path===pp)return pk;}var m=/^\/zhanr\/([^\/]+)\/?$/.exec(location.pathname);if(!m)return null;var sl=decodeURIComponent(m[1]);for(var g in GEN){if(GEN[g].slug===sl)return g;}return null;}
+function genreUrl(g){if(g===UNC)return UNC_URL;if(GEN[g]&&GEN[g].path)return GEN[g].path;return GEN[g]?"/zhanr/"+GEN[g].slug+"/":"/";}
 function gLink(g){return GEN[g]?'<a href="'+genreUrl(g)+'" data-genre="'+esc(g)+'">'+esc(g)+'</a>':esc(g);}
 function idFromPath(){var m=/^\/knigi\/([^\/]+)\/?$/.exec(location.pathname);return m?decodeURIComponent(m[1]):null;}
 function bookUrl(id){return "/knigi/"+encodeURIComponent(id)+"/";}
@@ -45,6 +49,7 @@ var TG='<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path
 function sorted(){return state.books.slice().sort(function(a,b){return (b.added||0)-(a.added||0);});}
 function matches(b){
   if(ui.genre===UNC){if(!isUnc(b))return false;}
+  else if(GEN[ui.genre]&&GEN[ui.genre].kind){var P=GEN[ui.genre];if(P.kind==="author"?b.author!==P.name:sKey(b.series||"")!==sKey(P.name))return false;}
   else if(ui.genre&&(b.type==="wait"||(b.genres||[]).indexOf(ui.genre)<0)) return false;
   if(ui.q){var q=ui.q.toLowerCase();return (b.title+" "+b.author+" "+(b.series||"")+" "+(b.genres||[]).join(" ")+" "+(b.origin||"")+" "+(b.origTitle||"")+" "+(b.origAuthor||"")+" "+(b.seriesOrig||"")).toLowerCase().indexOf(q)>=0;}
   return true;
@@ -63,16 +68,17 @@ function heroHtml(){
   var f=featured();if(!f.length) return "";
   var b=f[ui.hero%f.length];
   var bg=b.cover?'style="background-image:url(&quot;'+esc(b.cover)+'&quot;)"':'style="background:linear-gradient(120deg,'+PAL[hash(b.title+b.author)%PAL.length][0]+',transparent)"';
-  return '<header class="hero"><div class="hero-bg" '+bg+'></div><div class="hero-in"><div><div class="eyebrow">'+TYPES[b.type]+(b.origin?' · '+esc(b.origin):'')+'</div><h1>'+esc(b.title)+'</h1><p class="by">'+esc(b.author)+(b.series?' — '+seriesLabel(b):'')+'</p>'+origLine(b)+etaLine(b)+'<ul class="tags">'+(b.genres||[]).map(function(g){return '<li>'+esc(g)+'</li>';}).join("")+'</ul><p class="ann">'+esc(b.annotation)+'</p><div class="hero-actions"><a class="btn btn-amber" href="'+esc(link(b))+'" target="_blank" rel="noopener">'+TG+'Найти в Telegram</a><button class="btn btn-ghost" data-open="'+esc(b.id)+'">Подробнее</button></div>'+(f.length>1?'<div class="dots">'+f.map(function(x,i){return '<button aria-label="'+esc(x.title)+'" data-hero="'+i+'" aria-current="'+(i===ui.hero%f.length)+'"></button>';}).join("")+'</div>':'')+'</div><div class="hero-cover">'+cover(b,260)+'</div></div></header>';
+  return '<header class="hero"><div class="hero-bg" '+bg+'></div><div class="hero-in"><div><div class="eyebrow">'+TYPES[b.type]+(b.origin?' · '+esc(b.origin):'')+'</div><h1>'+esc(b.title)+'</h1><p class="by">'+aLink(b.author)+(b.series?' — '+seriesLabel(b):'')+'</p>'+origLine(b)+etaLine(b)+'<ul class="tags">'+(b.genres||[]).map(function(g){return '<li>'+esc(g)+'</li>';}).join("")+'</ul><p class="ann">'+esc(b.annotation)+'</p><div class="hero-actions"><a class="btn btn-amber" href="'+esc(link(b))+'" target="_blank" rel="noopener">'+TG+'Найти в Telegram</a><button class="btn btn-ghost" data-open="'+esc(b.id)+'">Подробнее</button></div>'+(f.length>1?'<div class="dots">'+f.map(function(x,i){return '<button aria-label="'+esc(x.title)+'" data-hero="'+i+'" aria-current="'+(i===ui.hero%f.length)+'"></button>';}).join("")+'</div>':'')+'</div><div class="hero-cover">'+cover(b,260)+'</div></div></header>';
 }
 function render(){
   var s=state.settings,all=sorted(),filtered=all.filter(matches);
+  if(GEN[ui.genre]&&GEN[ui.genre].kind==="series")filtered=filtered.slice().sort(function(a,c){return ((parseFloat(a.seriesNo)||999)-(parseFloat(c.seriesNo)||999));});
   var genres={};all.forEach(function(b){if(b.type==="wait")return;(b.genres||[]).forEach(function(g){genres[g]=(genres[g]||0)+1;});});
   var gl=Object.keys(genres).filter(function(g){return genres[g]>=3;}).sort(function(a,b){return (genres[b]-genres[a])||a.localeCompare(b,"ru");});
   var GSHOW=10,gVis=(ui.gAll||gl.length<=GSHOW+1)?gl:gl.slice(0,GSHOW);if(ui.genre&&gVis.indexOf(ui.genre)<0&&gl.indexOf(ui.genre)>=0)gVis=gVis.concat([ui.genre]);
   var body;
   if(ui.q||ui.genre){
-    body='<section class="row"><div class="row-head"><h2>'+(ui.q?'Поиск: «'+esc(ui.q)+'»':esc(ui.genre))+'</h2><span class="count">'+filtered.length+'</span></div>'+(!ui.q&&ui.genre===UNC?'<p class="sec-intro">'+esc(UNC_INTRO)+'</p>':'')+(filtered.length?(ui.view==="list"?blist(filtered,true):'<div class="grid">'+filtered.map(card).join("")+'</div>'):'<p class="empty">Ничего не нашлось. Попробуйте другое название или автора — или загляните в канал, там книг больше.</p>')+'</section>';
+    body='<section class="row"><div class="row-head"><h2>'+(ui.q?'Поиск: «'+esc(ui.q)+'»':esc((GEN[ui.genre]&&GEN[ui.genre].h)||ui.genre))+'</h2><span class="count">'+filtered.length+'</span></div>'+(!ui.q&&ui.genre===UNC?'<p class="sec-intro">'+esc(UNC_INTRO)+'</p>':'')+(filtered.length?(ui.view==="list"?blist(filtered,true):'<div class="grid">'+filtered.map(card).join("")+'</div>'):'<p class="empty">Ничего не нашлось. Попробуйте другое название или автора — или загляните в канал, там книг больше.</p>')+'</section>';
   } else {
     if(ui.view==="list") body=row("translations","Мои переводы",all.filter(function(b){return b.type==="translation";}))+row("wait","Лист ожидания",all.filter(function(b){return b.type==="wait";}).sort(function(a,b){return (a.eta||"9999")<(b.eta||"9999")?-1:1;}))+row("rec","Рекомендации",all.filter(function(b){return b.type==="rec";}))+row("unc",uncHead(),all.filter(isUnc));
     else body=row("new","Новое на Booknix",all.filter(function(b){return b.type!=="wait";}).slice(0,12))+row("translations","Мои переводы",all.filter(function(b){return b.type==="translation";}))+row("wait","Лист ожидания",all.filter(function(b){return b.type==="wait";}).sort(function(a,b){return (a.eta||"9999")<(b.eta||"9999")?-1:1;}))+row("rec","Рекомендации",all.filter(function(b){return b.type==="rec";}))+row("unc",uncHead(),all.filter(isUnc))+gl.map(function(g,i){return row("g"+i,gLink(g),all.filter(function(b){return b.type!=="wait"&&(b.genres||[]).indexOf(g)>=0;}));}).join("");
@@ -93,11 +99,16 @@ function render(){
   if(ui.tg)tgSync();
 }
 var UNC_INTRO=window.BOOKNIX.uncIntro||"Полные версии книг — без сокращений и вырезанных фрагментов.";
+function subLine(b){if(ui.tg)return "";var u=(state.settings&&state.settings.channelUrl)||"https://t.me/fantastica_perevody";
+  var t=b.type==="wait"?'🔔 Перевод выйдет в канале — <a href="'+esc(u)+'" target="_blank" rel="noopener" data-sub="wait">подпишитесь</a>, чтобы не пропустить.'
+    :b.type==="translation"?'📚 Новые переводы фантастики и фэнтези выходят в канале — <a href="'+esc(u)+'" target="_blank" rel="noopener" data-sub="translation">подписаться</a>.'
+    :'📚 Больше рекомендаций и переводов — в <a href="'+esc(u)+'" target="_blank" rel="noopener" data-sub="rec">Telegram-канале</a>.';
+  return '<p class="sub-line">'+t+'</p>';}
 function uncHead(){return '<a href="'+UNC_URL+'" data-genre="'+UNC+'">Без цензуры</a>';}
 function find(id){for(var i=0;i<state.books.length;i++){if(state.books[i].id===id) return state.books[i];}return null;}
 function sheetHtml(){
   var b=find(ui.openId);if(!b) return "";
-  return '<div class="sheet" data-close="1"><div class="sheet-card" role="dialog" aria-modal="true" aria-label="'+esc(b.title)+'"><button class="x" data-close="1" aria-label="Закрыть">×</button><div class="sheet-top"><div>'+cover(b,200)+'</div><div>'+badge(b.type)+'<h2>'+esc(b.title)+'</h2><p class="by">'+esc(b.author)+(b.series?' — '+seriesLabel(b):'')+'</p>'+origLine(b)+(isUnc(b)?'<a class="unc-tag" href="'+UNC_URL+'" data-genre="'+UNC+'">🔓 Без цензуры</a>':'')+'<p class="meta">'+[esc(b.origin)].concat((b.genres||[]).map(gLink)).filter(Boolean).join(' · ')+'</p>'+etaLine(b)+(ui.tg?tgActs(b):'')+annHtml(b)+(b.note?'<p class="note'+(b.type==="rec"?' rec':'')+'"><b>'+(b.type==="rec"?'Рекомендация':'От переводчика')+'</b>'+esc(b.note)+'</p>':'')+'<a class="btn btn-amber" href="'+esc(link(b))+'" target="_blank" rel="noopener">'+TG+(b.type==="translation"?'Читать перевод в Telegram':(b.type==="progress"||b.type==="wait")?'Следить за переводом':'Найти в Telegram')+'</a></div></div>'+seriesBlock(b)+'<div class="access"><strong>Как получить книгу.</strong> Откройте пост в канале и напишите в комментариях «Хочу доступ» — пришлю приглашение на закрытую Книжную полку, где лежат все файлы.<span class="via-bot"><b>Или быстрее — через бота <a href="https://t.me/booknix_bot" target="_blank" rel="noopener">@booknix_bot</a>:</b> если вы подписаны на канал, бот даст ссылку на Книжную полку и сразу одобрит заявку.</span></div></div></div>';
+  return '<div class="sheet" data-close="1"><div class="sheet-card" role="dialog" aria-modal="true" aria-label="'+esc(b.title)+'"><button class="x" data-close="1" aria-label="Закрыть">×</button><div class="sheet-top"><div>'+cover(b,200)+'</div><div>'+badge(b.type)+'<h2>'+esc(b.title)+'</h2><p class="by">'+aLink(b.author)+(b.series?' — '+seriesLabel(b):'')+'</p>'+origLine(b)+(isUnc(b)?'<a class="unc-tag" href="'+UNC_URL+'" data-genre="'+UNC+'">🔓 Без цензуры</a>':'')+'<p class="meta">'+[esc(b.origin)].concat((b.genres||[]).map(gLink)).filter(Boolean).join(' · ')+'</p>'+etaLine(b)+(ui.tg?tgActs(b):'')+annHtml(b)+(b.note?'<p class="note'+(b.type==="rec"?' rec':'')+'"><b>'+(b.type==="rec"?'Рекомендация':'От переводчика')+'</b>'+esc(b.note)+'</p>':'')+'<a class="btn btn-amber" href="'+esc(link(b))+'" target="_blank" rel="noopener">'+TG+(b.type==="translation"?'Читать перевод в Telegram':(b.type==="progress"||b.type==="wait")?'Следить за переводом':'Найти в Telegram')+'</a>'+subLine(b)+'</div></div>'+seriesBlock(b)+'<div class="access"><strong>Как получить книгу.</strong> Откройте пост в канале и напишите в комментариях «Хочу доступ» — пришлю приглашение на закрытую Книжную полку, где лежат все файлы.<span class="via-bot"><b>Или быстрее — через бота <a href="https://t.me/booknix_bot" target="_blank" rel="noopener">@booknix_bot</a>:</b> если вы подписаны на канал, бот даст ссылку на Книжную полку и сразу одобрит заявку.</span></div></div></div>';
 }
 
 /* ---------- events ---------- */
@@ -201,3 +212,7 @@ if(!reduce){ui.timer=setInterval(function(){if(ui.openId||ui.q||ui.genre||docume
 if(ui.openId&&!find(ui.openId))ui.openId=null;
 setTitle();render();
 })();
+/* аналитика: переходы в Telegram (событие tg_click в GA4) */
+document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest('a[href^="https://t.me/"]');if(!a||typeof window.gtag!=="function")return;
+  var place=a.dataset.sub?"sub_"+a.dataset.sub:a.closest(".sheet")?"book":a.closest(".hero")?"hero":a.closest("header,.bx-bar,nav")?"header":a.closest("footer,#about,.about")?"about":"other";
+  try{window.gtag("event","tg_click",{link_url:a.href,place:place,book_id:(location.pathname.match(/^\/knigi\/([^\/]+)/)||[])[1]||""});}catch(x){}},true);

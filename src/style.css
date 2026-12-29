@@ -256,3 +256,13 @@ footer .admin-link{margin-left:auto}
 .access .via-bot{display:block;margin-top:8px}
 .via-bot b{color:var(--paper);font-weight:600}
 .via-bot a{color:var(--amber-text,var(--amber));text-decoration:underline;text-underline-offset:2px}
+/* ссылки на автора/цикл и подписка */
+.plink{color:inherit;text-decoration:underline;text-decoration-color:color-mix(in srgb,currentColor 35%,transparent);text-underline-offset:3px}
+.plink:hover{text-decoration-color:currentColor}
+.sub-line{margin:10px 0 0;font-size:13.5px;color:var(--mute)}
+.sub-line a{color:var(--amber-text,var(--amber));font-weight:600}
+/* ссылки на автора/цикл и подписка */
+.plink{color:inherit;text-decoration:underline;text-decoration-color:color-mix(in srgb,currentColor 35%,transparent);text-underline-offset:3px}
+.plink:hover{text-decoration-color:currentColor}
+.sub-line{margin:10px 0 0;font-size:13.5px;color:var(--mute)}
+.sub-line a{color:var(--amber-text,var(--amber));font-weight:600}

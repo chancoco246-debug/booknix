@@ -1,559 +1,659 @@
 {
  "/": {
-  "date": "2026-12-27",
-  "hash": "0ea95cd6153f"
+  "date": "2026-12-29",
+  "hash": "24159fdadc4c"
+ },
+ "/avtor/adrian-chaykovski/": {
+  "date": "2026-12-29",
+  "hash": "b90cc68a643c"
+ },
+ "/avtor/bekki-chembers/": {
+  "date": "2026-12-29",
+  "hash": "ef90811a7ccd"
+ },
+ "/avtor/deniel-abraham/": {
+  "date": "2026-12-29",
+  "hash": "968765ceeaa3"
+ },
+ "/avtor/dzho-aberkrombi/": {
+  "date": "2026-12-29",
+  "hash": "e7365bd56b27"
+ },
+ "/avtor/dzhon-gvinn/": {
+  "date": "2026-12-29",
+  "hash": "fe56dc08f9c7"
+ },
+ "/avtor/dzhosayya-benkroft/": {
+  "date": "2026-12-29",
+  "hash": "e11067338b87"
+ },
+ "/avtor/gart-niks/": {
+  "date": "2026-12-29",
+  "hash": "27d76764b33d"
+ },
+ "/avtor/hannu-rayaniemi/": {
+  "date": "2026-12-29",
+  "hash": "161594f546d9"
+ },
+ "/avtor/mihail-harit/": {
+  "date": "2026-12-29",
+  "hash": "1fb3f0193184"
+ },
+ "/avtor/per-pevel/": {
+  "date": "2026-12-29",
+  "hash": "6100e88da1f6"
+ },
+ "/avtor/radek-rak/": {
+  "date": "2026-12-29",
+  "hash": "a37652644df0"
+ },
+ "/avtor/robert-dzhekson-bennett/": {
+  "date": "2026-12-29",
+  "hash": "08f899ab6e33"
+ },
+ "/avtor/vadzhra-chandrasekera/": {
+  "date": "2026-12-29",
+  "hash": "909c7d116e38"
+ },
+ "/avtor/yen-makdonald/": {
+  "date": "2026-12-29",
+  "hash": "892a709f717a"
+ },
+ "/avtor/yukio-misima/": {
+  "date": "2026-12-29",
+  "hash": "b29c8f574840"
  },
  "/bez-cenzury/": {
   "date": "2026-12-27",
   "hash": "95917e8925bf"
  },
+ "/cikl/agla/": {
+  "date": "2026-12-29",
+  "hash": "9990c099a7cc"
+ },
+ "/cikl/deti-vremeni/": {
+  "date": "2026-12-29",
+  "hash": "ac0a9c4bbbca"
+ },
+ "/cikl/kitamar/": {
+  "date": "2026-12-29",
+  "hash": "acfb022f8e5c"
+ },
+ "/cikl/kvantovyy-vor/": {
+  "date": "2026-12-29",
+  "hash": "f32c5f6fd0f9"
+ },
+ "/cikl/monah-i-robot/": {
+  "date": "2026-12-29",
+  "hash": "3b8ea12b2486"
+ },
+ "/cikl/more-oskolkov/": {
+  "date": "2026-12-29",
+  "hash": "a4aa2e7b013d"
+ },
+ "/cikl/rybari-i-vinogradari/": {
+  "date": "2026-12-29",
+  "hash": "02d3faea32e9"
+ },
+ "/cikl/saga-o-zaklyatyh-krovyu/": {
+  "date": "2026-12-29",
+  "hash": "d49e679dbbb1"
+ },
+ "/cikl/vavilonskie-knigi/": {
+  "date": "2026-12-29",
+  "hash": "257b61bfa005"
+ },
+ "/cikl/vysokoe-korolevstvo/": {
+  "date": "2026-12-29",
+  "hash": "df419b438c55"
+ },
  "/knigi/36-ulic/": {
-  "date": "2026-11-21",
-  "hash": "3723765cced6"
+  "date": "2026-12-29",
+  "hash": "c5cece7e3670"
  },
  "/knigi/adept/": {
-  "date": "2026-12-23",
-  "hash": "bc3f7a906d1b"
+  "date": "2026-12-29",
+  "hash": "032c82482a83"
  },
  "/knigi/advokat/": {
   "date": "2026-12-27",
   "hash": "1fd531ebfd22"
  },
  "/knigi/agla-abraksas/": {
-  "date": "2026-12-28",
-  "hash": "4ae32f931479"
+  "date": "2026-12-29",
+  "hash": "b6c5da9dd405"
  },
  "/knigi/agla-alef/": {
-  "date": "2026-12-28",
-  "hash": "ca0541978564"
+  "date": "2026-12-29",
+  "hash": "312296c72e0d"
  },
  "/knigi/agla-avrora/": {
-  "date": "2026-12-28",
-  "hash": "94d499fdd823"
+  "date": "2026-12-29",
+  "hash": "f18d16a75b49"
  },
  "/knigi/blokirovka/": {
-  "date": "2026-12-26",
-  "hash": "fbb7867f3dc1"
+  "date": "2026-12-29",
+  "hash": "ac4c5632dbb4"
  },
  "/knigi/bluzhdayuschiy-traktir/": {
-  "date": "2026-12-23",
-  "hash": "355be063fea3"
+  "date": "2026-12-29",
+  "hash": "87883a141898"
  },
  "/knigi/bunker/": {
-  "date": "2026-12-16",
-  "hash": "d56b4b750448"
+  "date": "2026-12-29",
+  "hash": "d142d62a3f45"
  },
  "/knigi/car-skorb-bez-cenzury/": {
-  "date": "2026-12-27",
-  "hash": "658e6ee538ba"
+  "date": "2026-12-29",
+  "hash": "875e444c0acb"
  },
  "/knigi/centralnaya-stanciya/": {
-  "date": "2026-12-26",
-  "hash": "4ded0f344ebc"
+  "date": "2026-12-29",
+  "hash": "c79e294ff4dd"
  },
  "/knigi/chaga-bez-cenzury/": {
-  "date": "2026-12-26",
-  "hash": "258c599213ea"
+  "date": "2026-12-29",
+  "hash": "a923e44986a8"
  },
  "/knigi/chernohvost/": {
-  "date": "2026-12-28",
-  "hash": "7688648bdb3b"
+  "date": "2026-12-29",
+  "hash": "092f90a1d53a"
  },
  "/knigi/chetki/": {
-  "date": "2026-11-21",
-  "hash": "304e919ab317"
+  "date": "2026-12-29",
+  "hash": "922801f8048e"
  },
  "/knigi/derzhavy-zemnye/": {
-  "date": "2026-12-26",
-  "hash": "195afb7e71e8"
+  "date": "2026-12-29",
+  "hash": "26b91c735506"
  },
  "/knigi/deti-pamyati/": {
-  "date": "2026-12-28",
-  "hash": "4391c5ddcdd9"
+  "date": "2026-12-29",
+  "hash": "6fd87144a220"
  },
  "/knigi/deti-razdora/": {
-  "date": "2026-12-28",
-  "hash": "17bc3efe8ed8"
+  "date": "2026-12-29",
+  "hash": "4d6b3fc79bbd"
  },
  "/knigi/deti-razrusheniya/": {
-  "date": "2026-12-28",
-  "hash": "35ff88444927"
+  "date": "2026-12-29",
+  "hash": "45f7148375ba"
  },
  "/knigi/deti-vremeni/": {
-  "date": "2026-12-12",
-  "hash": "970067bac8e8"
+  "date": "2026-12-29",
+  "hash": "917defd474f6"
  },
  "/knigi/dolgiy-put-k-malenkoy-serditoy-planete/": {
-  "date": "2026-12-25",
-  "hash": "38722188ba31"
+  "date": "2026-12-29",
+  "hash": "e76621241a17"
  },
  "/knigi/dom-keko/": {
-  "date": "2026-12-05",
-  "hash": "5fdd6b63c24f"
+  "date": "2026-12-29",
+  "hash": "8818534554c6"
  },
  "/knigi/dom-v-kotorom/": {
   "date": "2026-12-02",
   "hash": "aa2687e0fcc2"
  },
  "/knigi/dusha-pokrytaya-shramami/": {
-  "date": "2026-12-28",
-  "hash": "7cc5006bac87"
+  "date": "2026-12-29",
+  "hash": "2654b15d7dde"
  },
  "/knigi/dvenadcat-koroley-sharahaya/": {
-  "date": "2026-12-19",
-  "hash": "c568057ff33b"
+  "date": "2026-12-29",
+  "hash": "359f3d7866df"
  },
  "/knigi/fraktalnyy-princ/": {
-  "date": "2026-12-25",
-  "hash": "e0e3cd634abf"
+  "date": "2026-12-29",
+  "hash": "40d1ea818051"
  },
  "/knigi/golod-bogov/": {
-  "date": "2026-12-28",
-  "hash": "cb73b898f6d8"
+  "date": "2026-12-29",
+  "hash": "fd891d1aeee5"
  },
  "/knigi/gorod-bezdny/": {
-  "date": "2026-12-25",
-  "hash": "a30b1a6c5cb0"
+  "date": "2026-12-29",
+  "hash": "237e72c4265d"
  },
  "/knigi/gorod-kotorym-my-stali/": {
-  "date": "2026-12-27",
-  "hash": "66c1343426dc"
+  "date": "2026-12-29",
+  "hash": "4c7e4d930463"
  },
  "/knigi/gorod-lestnic/": {
-  "date": "2026-12-23",
-  "hash": "770cbcc327b9"
+  "date": "2026-12-29",
+  "hash": "644cf6baaa5e"
  },
  "/knigi/gorod-perestanovok/": {
-  "date": "2026-12-12",
-  "hash": "35c88ec179e6"
+  "date": "2026-12-29",
+  "hash": "8d669799bb53"
  },
  "/knigi/granica-temnoty/": {
-  "date": "2026-12-25",
-  "hash": "9f8ce138d262"
+  "date": "2026-12-29",
+  "hash": "abb1b345e73c"
  },
  "/knigi/hroniki-derdeyna-trilogiya/": {
-  "date": "2026-12-26",
-  "hash": "10acd9e5c9e2"
+  "date": "2026-12-29",
+  "hash": "de4733304ccb"
  },
  "/knigi/hroniki-narnii-vse-7-povestey/": {
-  "date": "2026-11-09",
-  "hash": "455f682251f2"
+  "date": "2026-12-29",
+  "hash": "65e23b112bfb"
  },
  "/knigi/igra-v-krolikov/": {
-  "date": "2026-11-21",
-  "hash": "8ef4add2cb2c"
+  "date": "2026-12-29",
+  "hash": "185436069015"
  },
  "/knigi/imperiya-tishiny/": {
-  "date": "2026-12-25",
-  "hash": "6d6cdfef44d5"
+  "date": "2026-12-29",
+  "hash": "92473ba007a7"
  },
  "/knigi/ischislenie-obema/": {
-  "date": "2026-12-28",
-  "hash": "be3936917b9e"
+  "date": "2026-12-29",
+  "hash": "304e643faed6"
  },
  "/knigi/kauzalnyy-angel/": {
-  "date": "2026-12-25",
-  "hash": "ed8f278bd283"
+  "date": "2026-12-29",
+  "hash": "797dba0517f2"
  },
  "/knigi/kit/": {
-  "date": "2026-12-23",
-  "hash": "63cbeea7daea"
+  "date": "2026-12-29",
+  "hash": "51c2b370053a"
  },
  "/knigi/klara-i-solnce/": {
-  "date": "2026-12-05",
-  "hash": "2f9876aaacd9"
+  "date": "2026-12-29",
+  "hash": "4f4d6943338a"
  },
  "/knigi/klinok-mechty/": {
-  "date": "2026-12-08",
-  "hash": "f636841f9b89"
+  "date": "2026-12-29",
+  "hash": "56ebf78227cd"
  },
  "/knigi/kniga-dozhdya/": {
-  "date": "2026-12-12",
-  "hash": "3590da8c03bc"
+  "date": "2026-12-29",
+  "hash": "dbac06c29c2b"
  },
  "/knigi/kogda-zapoyut-mertvecy/": {
   "date": "2026-12-23",
   "hash": "f3d7877c595d"
  },
  "/knigi/korol-boli/": {
-  "date": "2026-12-12",
-  "hash": "97fa1ea94bfd"
+  "date": "2026-12-29",
+  "hash": "c6c1221584e4"
  },
  "/knigi/korol-otverzhennyh/": {
-  "date": "2026-12-23",
-  "hash": "ba62b318812c"
+  "date": "2026-12-29",
+  "hash": "74b770ca8c50"
  },
  "/knigi/korol/": {
-  "date": "2026-12-28",
-  "hash": "8cd2d44edec2"
+  "date": "2026-12-29",
+  "hash": "a7dfb9555abe"
  },
  "/knigi/koroleva-prinimaet-po-subbotam/": {
-  "date": "2026-12-27",
-  "hash": "da7b45e1e66e"
+  "date": "2026-12-29",
+  "hash": "a4696fd6e4dd"
  },
  "/knigi/koroleva-sklepa/": {
-  "date": "2026-12-27",
-  "hash": "cda2e1821a7a"
+  "date": "2026-12-29",
+  "hash": "1ef1f0808877"
  },
  "/knigi/korporaciya-imagen/": {
-  "date": "2026-12-16",
-  "hash": "c0869ddbf42c"
+  "date": "2026-12-29",
+  "hash": "efed1cf10a8f"
  },
  "/knigi/kroatoan/": {
-  "date": "2026-12-27",
-  "hash": "91c0a6b326e8"
+  "date": "2026-12-29",
+  "hash": "07953797547b"
  },
  "/knigi/kvantovyy-vor/": {
-  "date": "2026-12-25",
-  "hash": "69ffeadfbbf1"
+  "date": "2026-12-29",
+  "hash": "c852bc8ebe31"
  },
  "/knigi/laciy-mir-noemov/": {
-  "date": "2026-12-25",
-  "hash": "745380b0e20f"
+  "date": "2026-12-29",
+  "hash": "944b60f5d75e"
  },
  "/knigi/lagranzh-pisma-s-zemli/": {
-  "date": "2026-12-28",
-  "hash": "0ca9dfa9ab63"
+  "date": "2026-12-29",
+  "hash": "90a72f082c0f"
  },
  "/knigi/levorukie-knigotorgovcy-londona/": {
-  "date": "2026-12-23",
-  "hash": "df28e24ae9ef"
+  "date": "2026-12-29",
+  "hash": "3a94d1980cde"
  },
  "/knigi/limb/": {
   "date": "2026-11-26",
   "hash": "e7cbe6c8a611"
  },
  "/knigi/liteynyy-kvartal/": {
-  "date": "2026-12-28",
-  "hash": "75c503bb2a72"
+  "date": "2026-12-29",
+  "hash": "3080d71dcc4c"
  },
  "/knigi/massiv/": {
-  "date": "2026-12-28",
-  "hash": "aa2554ca87ef"
+  "date": "2026-12-29",
+  "hash": "fbea0d82a984"
  },
  "/knigi/mertvaya-tishina/": {
-  "date": "2026-12-27",
-  "hash": "9fa0870d07be"
+  "date": "2026-12-29",
+  "hash": "337c7df8a1a3"
  },
  "/knigi/milost-bogov/": {
-  "date": "2026-12-26",
-  "hash": "2fac6347de8e"
+  "date": "2026-12-29",
+  "hash": "85789c21a373"
  },
  "/knigi/mittelshpil/": {
-  "date": "2026-12-23",
-  "hash": "d4ed1b29faf9"
+  "date": "2026-12-29",
+  "hash": "ceca68179f7f"
  },
  "/knigi/molitva-dlya-zastenchivoy-krony/": {
-  "date": "2026-12-28",
-  "hash": "8a856ce5aa2d"
+  "date": "2026-12-29",
+  "hash": "a49f8975d3b4"
  },
  "/knigi/more-spokoystviya/": {
-  "date": "2026-11-27",
-  "hash": "d9588ceeadb3"
+  "date": "2026-12-29",
+  "hash": "f4f097b69bbe"
  },
  "/knigi/nad-bezdnoy/": {
-  "date": "2026-12-27",
-  "hash": "53551fc80479"
+  "date": "2026-12-29",
+  "hash": "8f906c31814b"
  },
  "/knigi/naslednik/": {
-  "date": "2026-12-28",
-  "hash": "b6f968663a0d"
+  "date": "2026-12-29",
+  "hash": "f0f9a1f69b1d"
  },
  "/knigi/navola/": {
-  "date": "2026-12-19",
-  "hash": "0681a834aa10"
+  "date": "2026-12-29",
+  "hash": "6f037b7230e5"
  },
  "/knigi/neyromant/": {
-  "date": "2026-11-21",
-  "hash": "564fda7efda7"
+  "date": "2026-12-29",
+  "hash": "59a5a9a31318"
  },
  "/knigi/orbita-smerti/": {
-  "date": "2026-12-25",
-  "hash": "9b1e4ef46178"
+  "date": "2026-12-29",
+  "hash": "57c954239c3a"
  },
  "/knigi/otel-paradoks/": {
-  "date": "2026-12-28",
-  "hash": "599db5a08739"
+  "date": "2026-12-29",
+  "hash": "a55d2b3e9715"
  },
  "/knigi/padenie-vavilona/": {
-  "date": "2026-12-28",
-  "hash": "e003f0070269"
+  "date": "2026-12-29",
+  "hash": "7fb68612d0b7"
  },
  "/knigi/pamyat-o-proshlom-zemli-trilogiya/": {
-  "date": "2026-12-25",
-  "hash": "15029dfcc027"
+  "date": "2026-12-29",
+  "hash": "635f6c59e0b2"
  },
  "/knigi/panorama/": {
-  "date": "2026-12-16",
-  "hash": "04a589fb0dfb"
+  "date": "2026-12-29",
+  "hash": "76fc74f6e892"
  },
  "/knigi/paydeya/": {
-  "date": "2026-12-28",
-  "hash": "02374be02a83"
+  "date": "2026-12-29",
+  "hash": "e04f4cfb4c17"
  },
  "/knigi/pesn-pervogo-klinka/": {
-  "date": "2026-12-08",
-  "hash": "96cf56671836"
+  "date": "2026-12-29",
+  "hash": "b869e5cf4ecc"
  },
  "/knigi/piranezi/": {
-  "date": "2026-12-27",
-  "hash": "83a98e995b29"
+  "date": "2026-12-29",
+  "hash": "f71e8c83b41f"
  },
  "/knigi/plastikovyy-okean/": {
-  "date": "2026-12-27",
-  "hash": "d6972c11978b"
+  "date": "2026-12-29",
+  "hash": "fe069821a924"
  },
  "/knigi/platforma/": {
-  "date": "2026-12-16",
-  "hash": "ac9b87475fd8"
+  "date": "2026-12-29",
+  "hash": "6adc6844bba0"
  },
  "/knigi/pletenyy-muzh-rasskaz/": {
-  "date": "2026-12-28",
-  "hash": "6cca6a2fd57f"
+  "date": "2026-12-29",
+  "hash": "6a76da424076"
  },
  "/knigi/po-orbite/": {
-  "date": "2026-12-12",
-  "hash": "8373eaddd6c8"
+  "date": "2026-12-29",
+  "hash": "ee80905d8496"
  },
  "/knigi/po-zvezdam-psa-sozvezdie-psa/": {
-  "date": "2026-12-05",
-  "hash": "887cfac437b6"
+  "date": "2026-12-29",
+  "hash": "8c8adcb3fcab"
  },
  "/knigi/pochti-idealnyy-mir/": {
-  "date": "2026-12-16",
-  "hash": "24175fbf9e92"
+  "date": "2026-12-29",
+  "hash": "50bf8d156a1f"
  },
  "/knigi/polkorolya/": {
-  "date": "2026-12-21",
-  "hash": "e7394d416928"
+  "date": "2026-12-29",
+  "hash": "4272e21ce920"
  },
  "/knigi/polmira/": {
-  "date": "2026-12-21",
-  "hash": "a07e12a214a6"
+  "date": "2026-12-29",
+  "hash": "eeb5fce697f2"
  },
  "/knigi/polnoch-v-morskom-gorode/": {
-  "date": "2026-11-21",
-  "hash": "0af0f7bfa9b9"
+  "date": "2026-12-29",
+  "hash": "6baf25576bd4"
  },
  "/knigi/polnochnaya-biblioteka/": {
-  "date": "2026-12-05",
-  "hash": "2c61f0fb4a90"
+  "date": "2026-12-29",
+  "hash": "7de9ad2ab5f2"
  },
  "/knigi/polostan/": {
-  "date": "2026-11-09",
-  "hash": "0b934b164df6"
+  "date": "2026-12-29",
+  "hash": "8c66acf7a748"
  },
  "/knigi/polvoyny/": {
-  "date": "2026-12-21",
-  "hash": "988c6c11b74a"
+  "date": "2026-12-29",
+  "hash": "4a5e15457de8"
  },
  "/knigi/posolskiy-gorod/": {
-  "date": "2026-12-12",
-  "hash": "c8a958b672dc"
+  "date": "2026-12-29",
+  "hash": "2618e5d195df"
  },
  "/knigi/prekrasnaya-zvezda/": {
-  "date": "2026-12-26",
-  "hash": "643179599a56"
+  "date": "2026-12-29",
+  "hash": "1e0da6067944"
  },
  "/knigi/prizraki-vengi/": {
-  "date": "2026-12-12",
-  "hash": "d687abae02c3"
+  "date": "2026-12-29",
+  "hash": "797afed5c28c"
  },
  "/knigi/psalom-dlya-sozdannyh-v-dikoy-prirode/": {
-  "date": "2026-12-28",
-  "hash": "5beb5af5ff4a"
+  "date": "2026-12-29",
+  "hash": "7d0c24c38ba5"
  },
  "/knigi/ranee-izvestnaya-kak-amerika/": {
-  "date": "2026-12-16",
-  "hash": "a8b0f4a0b544"
+  "date": "2026-12-29",
+  "hash": "fb3c4f408954"
  },
  "/knigi/rayskie-psy/": {
-  "date": "2026-12-02",
-  "hash": "db9dda7eadfa"
+  "date": "2026-12-29",
+  "hash": "ffb566f60895"
  },
  "/knigi/reka-bogov/": {
-  "date": "2026-12-26",
-  "hash": "ce271c6762d5"
+  "date": "2026-12-29",
+  "hash": "aa0be9d5690d"
  },
  "/knigi/reki-londona/": {
-  "date": "2026-12-27",
-  "hash": "1ae574a77aa4"
+  "date": "2026-12-29",
+  "hash": "0ef434f7ead4"
  },
  "/knigi/ritual/": {
-  "date": "2026-12-27",
-  "hash": "4e4e0384c64f"
+  "date": "2026-12-29",
+  "hash": "a38cd458c1b0"
  },
  "/knigi/rubezh/": {
-  "date": "2026-12-23",
-  "hash": "8d2efb432bd5"
+  "date": "2026-12-29",
+  "hash": "ac23e3cd1fca"
  },
  "/knigi/ruka-korolya-solnca/": {
-  "date": "2026-12-21",
-  "hash": "16a4b7d59fd4"
+  "date": "2026-12-29",
+  "hash": "65bae4951ccb"
  },
  "/knigi/ruka-sfinksa/": {
-  "date": "2026-12-23",
-  "hash": "4e5816c9e4e3"
+  "date": "2026-12-29",
+  "hash": "b0be90da9303"
  },
  "/knigi/rycar/": {
-  "date": "2026-12-21",
-  "hash": "a8167441e36c"
+  "date": "2026-12-29",
+  "hash": "c3673ac105d7"
  },
  "/knigi/salyuty-na-toy-storone/": {
-  "date": "2026-12-27",
-  "hash": "ae56c0206d16"
+  "date": "2026-12-29",
+  "hash": "c9ca5f951208"
  },
  "/knigi/sataninskoe-tango/": {
-  "date": "2026-12-02",
-  "hash": "23a663462633"
+  "date": "2026-12-29",
+  "hash": "2392adeaaf52"
  },
  "/knigi/seansy-odnovremennogo-chteniya/": {
-  "date": "2026-12-02",
-  "hash": "3786753834e4"
+  "date": "2026-12-29",
+  "hash": "f7adbf2bd75f"
  },
  "/knigi/semiozis/": {
-  "date": "2026-12-12",
-  "hash": "61a86b6b78d1"
+  "date": "2026-12-29",
+  "hash": "6d1b40b17109"
  },
  "/knigi/shestoy-nik/": {
-  "date": "2026-12-28",
-  "hash": "eaf68a77b203"
+  "date": "2026-12-29",
+  "hash": "f63998c04d76"
  },
  "/knigi/siniy-fonar-sbornik-rasskazov/": {
-  "date": "2026-12-27",
-  "hash": "5a40653c336a"
+  "date": "2026-12-29",
+  "hash": "2946bd66e1c1"
  },
  "/knigi/smerti-net/": {
   "date": "2026-12-16",
   "hash": "37a4c4acf011"
  },
  "/knigi/soyuz-evreyskih-polismenov/": {
-  "date": "2026-12-26",
-  "hash": "245a50f6560c"
+  "date": "2026-12-29",
+  "hash": "404ffb1b9d1b"
  },
  "/knigi/sozhrannyy-kosmos/": {
-  "date": "2026-12-28",
-  "hash": "a4882815544d"
+  "date": "2026-12-29",
+  "hash": "b3db66377ffd"
  },
  "/knigi/spyaschie-krasavicy/": {
-  "date": "2026-12-27",
-  "hash": "22859518674d"
+  "date": "2026-12-29",
+  "hash": "6fd35c308f9f"
  },
  "/knigi/svyatoy-yarkih-dverey-bez-cenzury/": {
-  "date": "2026-12-26",
-  "hash": "7a4d3aced7a6"
+  "date": "2026-12-29",
+  "hash": "3c1106f9ebd3"
  },
  "/knigi/svyatoy-yarkih-dverey/": {
-  "date": "2026-12-26",
-  "hash": "ed7819809bed"
+  "date": "2026-12-29",
+  "hash": "18c55f0d6414"
  },
  "/knigi/syny-tmy/": {
-  "date": "2026-12-19",
-  "hash": "03ff7b2926db"
+  "date": "2026-12-29",
+  "hash": "a1aca0e7098f"
  },
  "/knigi/ta-chto-stala-solncem/": {
-  "date": "2026-12-19",
-  "hash": "21f0ef4474d2"
+  "date": "2026-12-29",
+  "hash": "c7a3717dfb2f"
  },
  "/knigi/ten-bogov/": {
-  "date": "2026-12-08",
-  "hash": "df3eed9e7b5e"
+  "date": "2026-12-29",
+  "hash": "9dac2c7c129d"
  },
  "/knigi/tiraniya-babochki/": {
-  "date": "2026-11-21",
-  "hash": "f689fa8e455d"
+  "date": "2026-12-29",
+  "hash": "979c31009d62"
  },
  "/knigi/trikster-germes-dzhoker/": {
   "date": "2026-12-23",
   "hash": "98e0caff4fdd"
  },
  "/knigi/ubiystvo-i-neupokoennye-duhi/": {
-  "date": "2026-12-02",
-  "hash": "bd7c765b5e11"
+  "date": "2026-12-29",
+  "hash": "3d4fadcd8f28"
  },
  "/knigi/ugli-voyny/": {
-  "date": "2026-12-25",
-  "hash": "352a6bb7295f"
+  "date": "2026-12-29",
+  "hash": "fcd21fab835b"
  },
  "/knigi/uliss/": {
-  "date": "2026-12-02",
-  "hash": "2fcb4dc30e3a"
+  "date": "2026-12-29",
+  "hash": "8471efcc9f92"
  },
  "/knigi/v-nachale-peremen/": {
-  "date": "2026-12-27",
-  "hash": "bb5d5ff1214b"
+  "date": "2026-12-29",
+  "hash": "2324581a36e7"
  },
  "/knigi/valis/": {
-  "date": "2026-12-27",
-  "hash": "c6cec6f1a9fc"
+  "date": "2026-12-29",
+  "hash": "3b2e9c0f8846"
  },
  "/knigi/volshebnyy-magazin-tokkebi/": {
   "date": "2026-12-23",
   "hash": "926f41a56cab"
  },
  "/knigi/voshozhdenie-senlina/": {
-  "date": "2026-12-23",
-  "hash": "7540b9254ccc"
+  "date": "2026-12-29",
+  "hash": "be708d1220ce"
  },
  "/knigi/voshozhdenie/": {
-  "date": "2026-12-27",
-  "hash": "401f3ceaac59"
+  "date": "2026-12-29",
+  "hash": "b099df1c37aa"
  },
  "/knigi/vremya-pepla/": {
-  "date": "2026-12-08",
-  "hash": "9787ae8874bb"
+  "date": "2026-12-29",
+  "hash": "4ba53f4df187"
  },
  "/knigi/vse-hroniki-dyuny-antologiya/": {
-  "date": "2026-12-12",
-  "hash": "d3096e21655d"
+  "date": "2026-12-29",
+  "hash": "125021f8ac3b"
  },
  "/knigi/vy-charodey-posobie-po-vyzhivaniyu-v-srednevekovoy-anglii/": {
-  "date": "2026-12-26",
-  "hash": "c642e6245399"
+  "date": "2026-12-29",
+  "hash": "8313bd8c2eed"
  },
  "/knigi/vyzhili-tolko-vlyublennye/": {
-  "date": "2026-12-16",
-  "hash": "adbde4582754"
+  "date": "2026-12-29",
+  "hash": "c712c6c844aa"
  },
  "/knigi/ya-hobo-vremena-smerti/": {
-  "date": "2026-12-25",
-  "hash": "2e23dd16e62a"
+  "date": "2026-12-29",
+  "hash": "a430012e3b2b"
  },
  "/knigi/ya-legenda/": {
-  "date": "2026-12-12",
-  "hash": "7fefddda384b"
+  "date": "2026-12-29",
+  "hash": "d9c0bdf50e2c"
  },
  "/knigi/ya-poslannik/": {
-  "date": "2026-12-27",
-  "hash": "579f410a6fc2"
+  "date": "2026-12-29",
+  "hash": "61959702f779"
  },
  "/knigi/yantch/": {
   "date": "2026-12-10",
   "hash": "b59d944c19e0"
  },
  "/knigi/yarost-bogov/": {
-  "date": "2026-12-28",
-  "hash": "9c39953a5cf6"
+  "date": "2026-12-29",
+  "hash": "a50e005b8142"
  },
  "/knigi/yascher-strasti-iz-buhty-grusti/": {
-  "date": "2026-12-27",
-  "hash": "78c8a4195251"
+  "date": "2026-12-29",
+  "hash": "05e97aaf93b9"
  },
  "/knigi/yesteryear-prezhdegode-minuvshie-dni/": {
-  "date": "2026-12-28",
-  "hash": "46e2d75b955b"
+  "date": "2026-12-29",
+  "hash": "9d6f14d37185"
  },
  "/knigi/yudol/": {
   "date": "2026-11-09",
   "hash": "3c18182f5635"
  },
  "/knigi/zameshatelstvo/": {
-  "date": "2026-12-05",
-  "hash": "3813b54ba99e"
+  "date": "2026-12-29",
+  "hash": "816c7f393856"
  },
  "/knigi/zheltyy-glaz/": {
-  "date": "2026-12-27",
-  "hash": "55d1f6cbfb03"
+  "date": "2026-12-29",
+  "hash": "19edaacee4bf"
  },
  "/knigi/zolotoy-shar-trilogiya/": {
   "date": "2026-12-23",
