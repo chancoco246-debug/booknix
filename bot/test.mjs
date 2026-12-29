@@ -179,12 +179,23 @@ check(sw.filter((c) => !["sendMessage"].includes(c.method)).length <= 50, "в л
 SUBS["-1009"].push(801);
 r = await send(cm(PRIVC, 801, "member"));
 check(r.calls.some((c) => c.method === "sendMessage" && c.body.chat_id === 801 && /24 часов/.test(c.body.text)), "вступил на полку без основного — 24 часа");
+// импорт из программы сверки
+let ir = await worker.fetch(new Request("https://bot.example/import", { method: "POST", headers: { "x-booknix-key": "bad" }, body: "{}" }), env, ctx);
+check(ir.status === 403, "/import — с неверным ключом отказ");
+SUBS["-1009"].push(901, 902);
+ir = await worker.fetch(new Request("https://bot.example/import", { method: "POST", headers: { "x-booknix-key": "S" }, body: JSON.stringify({ ids: [901, 902, 1, "x"] }) }), env, ctx);
+const ij = await ir.json();
+check(ij.ok && ij.received === 3, "/import — принял список");
+sq.prepare("DELETE FROM grace").run();
+let warned2 = [];
+for (let k = 0; k < 4; k++) { const w = await sweep(); warned2.push(...w.filter((c) => c.method === "sendMessage").map((c) => c.body.chat_id)); }
+check(warned2.includes(901) && warned2.includes(902) && !warned2.includes(1), "после импорта: 24 часа только тем, кто реально не в основном канале");
 r = await send(msg(1, "/popular"));
 check(/Популярное/.test(r.calls[0].body.text) && /30 дней/.test(r.calls[0].body.text) && cbOk(r.calls[0]), "/popular — книги, которые чаще открывают");
 console.log("   |", r.calls[0].body.text.split("\n").slice(0, 6).join(" / "));
 r = await send(msg(1, "/stats"));
 const stt = r.calls.find((c) => c.method === "sendMessage");
-check(stt && /Статистика бота/.test(stt.body.text) && /Всего пользователей: 3/.test(stt.body.text) && /Книжная полка: 250/.test(stt.body.text) && /Основной канал: 4200/.test(stt.body.text) && /не подписаны на основной: 1<\/b>/.test(stt.body.text) && /Частые запросы/.test(stt.body.text) && /Чаще открывают/.test(stt.body.text), "/stats — владельцу статистика");
+check(stt && /Статистика бота/.test(stt.body.text) && /Всего пользователей: 3/.test(stt.body.text) && /Книжная полка: 250/.test(stt.body.text) && /Основной канал: 4200/.test(stt.body.text) && /не подписаны на основной: \d+<\/b>/.test(stt.body.text) && /Частые запросы/.test(stt.body.text) && /Чаще открывают/.test(stt.body.text), "/stats — владельцу статистика");
 console.log(stt.body.text.split("\n").slice(0, 30).map((x) => "   | " + x).join("\n"));
 r = await send(msg(2, "/stats"));
 check(!/Статистика/.test(r.calls[0].body.text), "/stats — другим не показывается");

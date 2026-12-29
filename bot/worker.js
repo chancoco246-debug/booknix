@@ -831,6 +831,26 @@ export default {
       return new Response("ok");
     }
 
+    // программа сверки присылает id тех, кто на Книжной полке без основного канала.
+    // Бот ничего не делает вслепую: в обычной проверке (раз в 15 минут) он сам перепроверит каждого в Telegram
+    // и только тогда даст 24 часа.
+    if (url.pathname === "/import" && request.method === "POST") {
+      if (!env.WEBHOOK_SECRET || request.headers.get("x-booknix-key") !== env.WEBHOOK_SECRET) {
+        return Response.json({ ok: false, error: "неверный ключ" }, { status: 403 });
+      }
+      const body = await request.json().catch(() => null);
+      const ids = [...new Set(((body && body.ids) || []).map(Number).filter((x) => Number.isSafeInteger(x) && x > 0))].slice(0, 20000);
+      const D = await db(env).catch(() => null);
+      if (!D) return Response.json({ ok: false, error: "нет базы статистики" }, { status: 500 });
+      const t = day();
+      for (let i = 0; i < ids.length; i += 50) {
+        await D.batch(ids.slice(i, i + 50).map((id) =>
+          D.prepare("INSERT INTO members (id, m, p, upd) VALUES (?1, NULL, 1, '2000-01-01') ON CONFLICT(id) DO UPDATE SET p = 1, upd = '2000-01-01' WHERE id NOT IN (SELECT id FROM grace)").bind(id)));
+      }
+      const per = 4 * 4 * 24; // проверяет до 4 человек раз в 15 минут
+      return Response.json({ ok: true, received: ids.length, hours: Math.ceil(ids.length / per * 24) });
+    }
+
     if (url.pathname === "/setup") {
       if (!env.WEBHOOK_SECRET || url.searchParams.get("key") !== env.WEBHOOK_SECRET) {
         return new Response("Нужен параметр ?key=… (значение WEBHOOK_SECRET)", { status: 403, headers: { "content-type": "text/plain; charset=utf-8" } });
