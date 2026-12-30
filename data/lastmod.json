@@ -1,7 +1,7 @@
 {
  "/": {
-  "date": "2026-12-29",
-  "hash": "24159fdadc4c"
+  "date": "2026-12-30",
+  "hash": "0cdca81c152d"
  },
  "/avtor/adrian-chaykovski/": {
   "date": "2026-12-29",
@@ -20,8 +20,8 @@
   "hash": "e7365bd56b27"
  },
  "/avtor/dzhon-gvinn/": {
-  "date": "2026-12-29",
-  "hash": "fe56dc08f9c7"
+  "date": "2026-12-30",
+  "hash": "99a79bc72eb0"
  },
  "/avtor/dzhosayya-benkroft/": {
   "date": "2026-12-29",
@@ -64,8 +64,8 @@
   "hash": "b29c8f574840"
  },
  "/bez-cenzury/": {
-  "date": "2026-12-27",
-  "hash": "95917e8925bf"
+  "date": "2026-12-30",
+  "hash": "612b0d0635e7"
  },
  "/cikl/agla/": {
   "date": "2026-12-29",
@@ -96,8 +96,8 @@
   "hash": "02d3faea32e9"
  },
  "/cikl/saga-o-zaklyatyh-krovyu/": {
-  "date": "2026-12-29",
-  "hash": "d49e679dbbb1"
+  "date": "2026-12-30",
+  "hash": "8b58c9d0d99b"
  },
  "/cikl/vavilonskie-knigi/": {
   "date": "2026-12-29",
@@ -112,8 +112,8 @@
   "hash": "c5cece7e3670"
  },
  "/knigi/adept/": {
-  "date": "2026-12-29",
-  "hash": "032c82482a83"
+  "date": "2026-12-30",
+  "hash": "05aa0b73befe"
  },
  "/knigi/advokat/": {
   "date": "2026-12-27",
@@ -196,20 +196,20 @@
   "hash": "aa2687e0fcc2"
  },
  "/knigi/dusha-pokrytaya-shramami/": {
-  "date": "2026-12-29",
-  "hash": "2654b15d7dde"
+  "date": "2026-12-30",
+  "hash": "8e80239a25e2"
  },
  "/knigi/dvenadcat-koroley-sharahaya/": {
-  "date": "2026-12-29",
-  "hash": "359f3d7866df"
+  "date": "2026-12-30",
+  "hash": "2fe137bc3b7e"
  },
  "/knigi/fraktalnyy-princ/": {
   "date": "2026-12-29",
   "hash": "40d1ea818051"
  },
  "/knigi/golod-bogov/": {
-  "date": "2026-12-29",
-  "hash": "fd891d1aeee5"
+  "date": "2026-12-30",
+  "hash": "5851eaa2cf64"
  },
  "/knigi/gorod-bezdny/": {
   "date": "2026-12-29",
@@ -272,8 +272,8 @@
   "hash": "dbac06c29c2b"
  },
  "/knigi/kogda-zapoyut-mertvecy/": {
-  "date": "2026-12-23",
-  "hash": "f3d7877c595d"
+  "date": "2026-12-30",
+  "hash": "9f7af25ae28e"
  },
  "/knigi/korol-boli/": {
   "date": "2026-12-29",
@@ -284,8 +284,8 @@
   "hash": "74b770ca8c50"
  },
  "/knigi/korol/": {
-  "date": "2026-12-29",
-  "hash": "a7dfb9555abe"
+  "date": "2026-12-30",
+  "hash": "2b5f38a176ce"
  },
  "/knigi/koroleva-prinimaet-po-subbotam/": {
   "date": "2026-12-29",
@@ -340,8 +340,8 @@
   "hash": "85789c21a373"
  },
  "/knigi/mittelshpil/": {
-  "date": "2026-12-29",
-  "hash": "ceca68179f7f"
+  "date": "2026-12-30",
+  "hash": "0369b8c1d992"
  },
  "/knigi/molitva-dlya-zastenchivoy-krony/": {
   "date": "2026-12-29",
@@ -356,12 +356,12 @@
   "hash": "8f906c31814b"
  },
  "/knigi/naslednik/": {
-  "date": "2026-12-29",
-  "hash": "f0f9a1f69b1d"
+  "date": "2026-12-30",
+  "hash": "8e8ad94b7bff"
  },
  "/knigi/navola/": {
-  "date": "2026-12-29",
-  "hash": "6f037b7230e5"
+  "date": "2026-12-30",
+  "hash": "fe25760138ad"
  },
  "/knigi/neyromant/": {
   "date": "2026-12-29",
@@ -376,8 +376,8 @@
   "hash": "a55d2b3e9715"
  },
  "/knigi/padenie-vavilona/": {
-  "date": "2026-12-29",
-  "hash": "7fb68612d0b7"
+  "date": "2026-12-30",
+  "hash": "b6370216370d"
  },
  "/knigi/pamyat-o-proshlom-zemli-trilogiya/": {
   "date": "2026-12-29",
@@ -488,16 +488,16 @@
   "hash": "ac23e3cd1fca"
  },
  "/knigi/ruka-korolya-solnca/": {
-  "date": "2026-12-29",
-  "hash": "65bae4951ccb"
+  "date": "2026-12-30",
+  "hash": "0d4e68b3a13a"
  },
  "/knigi/ruka-sfinksa/": {
   "date": "2026-12-29",
   "hash": "b0be90da9303"
  },
  "/knigi/rycar/": {
-  "date": "2026-12-29",
-  "hash": "c3673ac105d7"
+  "date": "2026-12-30",
+  "hash": "1610a658e5a9"
  },
  "/knigi/salyuty-na-toy-storone/": {
   "date": "2026-12-29",
@@ -548,16 +548,16 @@
   "hash": "18c55f0d6414"
  },
  "/knigi/syny-tmy/": {
-  "date": "2026-12-29",
-  "hash": "a1aca0e7098f"
+  "date": "2026-12-30",
+  "hash": "050b4278b635"
  },
  "/knigi/ta-chto-stala-solncem/": {
   "date": "2026-12-29",
   "hash": "c7a3717dfb2f"
  },
  "/knigi/ten-bogov/": {
-  "date": "2026-12-29",
-  "hash": "9dac2c7c129d"
+  "date": "2026-12-30",
+  "hash": "4afbf7c75da4"
  },
  "/knigi/tiraniya-babochki/": {
   "date": "2026-12-29",
@@ -632,8 +632,8 @@
   "hash": "b59d944c19e0"
  },
  "/knigi/yarost-bogov/": {
-  "date": "2026-12-29",
-  "hash": "a50e005b8142"
+  "date": "2026-12-30",
+  "hash": "70ce4c32e34c"
  },
  "/knigi/yascher-strasti-iz-buhty-grusti/": {
   "date": "2026-12-29",
@@ -660,207 +660,211 @@
   "hash": "d755293a1371"
  },
  "/zhanr/alternativnaya-istoriya/": {
-  "date": "2026-12-27",
-  "hash": "1f3cf254cb4c"
+  "date": "2026-12-30",
+  "hash": "69a218ccf3c1"
  },
  "/zhanr/antiutopiya/": {
-  "date": "2026-12-27",
-  "hash": "e8b3f90f6307"
+  "date": "2026-12-30",
+  "hash": "8ef49310dfc4"
  },
  "/zhanr/biologicheskaya-fantastika/": {
-  "date": "2026-12-27",
-  "hash": "507f722a784d"
+  "date": "2026-12-30",
+  "hash": "f273e9db29cb"
  },
  "/zhanr/detektiv/": {
-  "date": "2026-12-27",
-  "hash": "da37cc223927"
+  "date": "2026-12-30",
+  "hash": "8839dfe2f651"
  },
  "/zhanr/epicheskoe-fentezi/": {
-  "date": "2026-12-27",
-  "hash": "333ade4a2f33"
+  "date": "2026-12-30",
+  "hash": "76c4ceee6f29"
  },
  "/zhanr/fentezi/": {
-  "date": "2026-12-27",
-  "hash": "474721c9eb10"
+  "date": "2026-12-30",
+  "hash": "d7308c2cf909"
  },
  "/zhanr/filosofskaya-fantastika/": {
-  "date": "2026-12-27",
-  "hash": "e6cebf4fb365"
+  "date": "2026-12-30",
+  "hash": "efd7eeb28218"
  },
  "/zhanr/filosofskaya-proza/": {
-  "date": "2026-12-27",
-  "hash": "a3f530e06272"
+  "date": "2026-12-30",
+  "hash": "1b01522bf6c5"
  },
  "/zhanr/filosofskiy-roman/": {
-  "date": "2026-12-27",
-  "hash": "9e694f626d4e"
+  "date": "2026-12-30",
+  "hash": "f7b663df69e8"
  },
  "/zhanr/filosofskoe-fentezi/": {
-  "date": "2026-12-27",
-  "hash": "334420286f7d"
+  "date": "2026-12-30",
+  "hash": "343076dd3a90"
  },
  "/zhanr/folklornaya-proza/": {
-  "date": "2026-12-27",
-  "hash": "6cbc987ff8ee"
+  "date": "2026-12-30",
+  "hash": "6102add3d14a"
  },
  "/zhanr/geroicheskoe-fentezi/": {
-  "date": "2026-12-27",
-  "hash": "499feaa839e8"
+  "date": "2026-12-30",
+  "hash": "a8054aee153a"
  },
  "/zhanr/gorodskoe-fentezi/": {
-  "date": "2026-12-27",
-  "hash": "9956052f1ddb"
+  "date": "2026-12-30",
+  "hash": "290579a2e3c9"
  },
  "/zhanr/hopepunk/": {
-  "date": "2026-12-27",
-  "hash": "2e78e89daaab"
+  "date": "2026-12-30",
+  "hash": "a73c211cbb09"
  },
  "/zhanr/horror/": {
-  "date": "2026-12-27",
-  "hash": "c350bb0f7bd4"
+  "date": "2026-12-30",
+  "hash": "ffe76e69692d"
  },
  "/zhanr/intellektualnaya-proza/": {
-  "date": "2026-12-27",
-  "hash": "966ad81c54ed"
+  "date": "2026-12-30",
+  "hash": "ecded653337a"
  },
  "/zhanr/istoricheskoe-fentezi/": {
-  "date": "2026-12-27",
-  "hash": "48b48c7ccf81"
+  "date": "2026-12-30",
+  "hash": "05650f13887a"
  },
  "/zhanr/kiberpank/": {
-  "date": "2026-12-27",
-  "hash": "30f9d464cc59"
+  "date": "2026-12-30",
+  "hash": "ba80be6b1dce"
  },
  "/zhanr/kosmicheskaya-fantastika/": {
-  "date": "2026-12-27",
-  "hash": "6f496135c2db"
+  "date": "2026-12-30",
+  "hash": "c9ec2a1ea420"
  },
  "/zhanr/kosmicheskaya-opera/": {
-  "date": "2026-12-27",
-  "hash": "ec72de819bc7"
+  "date": "2026-12-30",
+  "hash": "82f04e3fc030"
  },
  "/zhanr/magicheskiy-realizm/": {
-  "date": "2026-12-27",
-  "hash": "3172aa364db4"
+  "date": "2026-12-30",
+  "hash": "4f2b64affec7"
  },
  "/zhanr/misticheskaya-proza/": {
-  "date": "2026-12-27",
-  "hash": "a0f36b2c2328"
+  "date": "2026-12-30",
+  "hash": "ef549efa979c"
  },
  "/zhanr/misticheskiy-triller/": {
-  "date": "2026-12-27",
-  "hash": "9819cc7470b4"
+  "date": "2026-12-30",
+  "hash": "ce379d4d5c52"
  },
  "/zhanr/mistika/": {
-  "date": "2026-12-27",
-  "hash": "f57884b1f04b"
+  "date": "2026-12-30",
+  "hash": "1fd7fab5bb48"
  },
  "/zhanr/nauchnaya-fantastika/": {
-  "date": "2026-12-27",
-  "hash": "a6345d1e9939"
+  "date": "2026-12-30",
+  "hash": "430e86ff8a18"
  },
  "/zhanr/politicheskaya-fantastika/": {
-  "date": "2026-12-27",
-  "hash": "13d08fc1a016"
+  "date": "2026-12-30",
+  "hash": "5aadc76dc341"
  },
  "/zhanr/politicheskiy-triller/": {
-  "date": "2026-12-27",
-  "hash": "d8312f355b07"
+  "date": "2026-12-30",
+  "hash": "cd6f7a4250cd"
  },
  "/zhanr/politicheskoe-fentezi/": {
-  "date": "2026-12-27",
-  "hash": "f30bca66fce1"
+  "date": "2026-12-30",
+  "hash": "1b86502e7675"
  },
  "/zhanr/postapokaliptika/": {
-  "date": "2026-12-27",
-  "hash": "8e9e5f9f344f"
+  "date": "2026-12-30",
+  "hash": "76c6f64b8f9b"
  },
  "/zhanr/postgumanizm/": {
-  "date": "2026-12-27",
-  "hash": "acc10e9fa478"
+  "date": "2026-12-30",
+  "hash": "91809adcf1cd"
  },
  "/zhanr/postmodernizm/": {
-  "date": "2026-12-27",
-  "hash": "963e3df84caa"
+  "date": "2026-12-30",
+  "hash": "6047261b1374"
  },
  "/zhanr/priklyuchencheskoe-fentezi/": {
-  "date": "2026-12-27",
-  "hash": "6a8a40384b2f"
+  "date": "2026-12-30",
+  "hash": "256ed5bcd01f"
  },
  "/zhanr/psihologicheskaya-proza/": {
-  "date": "2026-12-27",
-  "hash": "0a56b09dd046"
+  "date": "2026-12-30",
+  "hash": "624bec0b7034"
  },
  "/zhanr/psihologicheskiy-roman/": {
-  "date": "2026-12-27",
-  "hash": "bb0e922bfda3"
+  "date": "2026-12-30",
+  "hash": "43f045dfb93a"
  },
  "/zhanr/psihologicheskiy-triller/": {
-  "date": "2026-12-27",
-  "hash": "20df5285cef4"
+  "date": "2026-12-30",
+  "hash": "1f498190ac94"
  },
  "/zhanr/puteshestvie-vo-vremeni/": {
-  "date": "2026-12-27",
-  "hash": "7bff7fa795f0"
+  "date": "2026-12-30",
+  "hash": "cdf5d330bd5b"
  },
  "/zhanr/satira/": {
-  "date": "2026-12-27",
-  "hash": "46e475a45095"
+  "date": "2026-12-30",
+  "hash": "9f1bc3d72d18"
  },
  "/zhanr/shpionskiy-triller/": {
-  "date": "2026-12-27",
-  "hash": "79278c48f971"
+  "date": "2026-12-30",
+  "hash": "89e22b2bcdb7"
+ },
+ "/zhanr/skandinavskoe-fentezi/": {
+  "date": "2026-12-30",
+  "hash": "e08965466d21"
  },
  "/zhanr/socialnaya-fantastika/": {
-  "date": "2026-12-27",
-  "hash": "8ccb9b39df2e"
+  "date": "2026-12-30",
+  "hash": "a892647c8b48"
  },
  "/zhanr/sovremennaya-proza/": {
-  "date": "2026-12-27",
-  "hash": "1079f6b39915"
+  "date": "2026-12-30",
+  "hash": "cd12e03646c3"
  },
  "/zhanr/spekulyativnaya-fantastika/": {
-  "date": "2026-12-27",
-  "hash": "8df972ff2aad"
+  "date": "2026-12-30",
+  "hash": "35eb1ade50cd"
  },
  "/zhanr/stimpank/": {
-  "date": "2026-12-27",
-  "hash": "a664a34ee27f"
+  "date": "2026-12-30",
+  "hash": "601e15927db1"
  },
  "/zhanr/syurrealisticheskoe-fentezi/": {
-  "date": "2026-12-27",
-  "hash": "9881bb4fad21"
+  "date": "2026-12-30",
+  "hash": "c49eb64429be"
  },
  "/zhanr/tehnotriller/": {
-  "date": "2026-12-27",
-  "hash": "39f8442637d8"
+  "date": "2026-12-30",
+  "hash": "8ec98efd2961"
  },
  "/zhanr/temnoe-fentezi/": {
-  "date": "2026-12-27",
-  "hash": "05e30c7ed532"
+  "date": "2026-12-30",
+  "hash": "67d2826f72b0"
  },
  "/zhanr/triller/": {
-  "date": "2026-12-27",
-  "hash": "65dd958bd6ca"
+  "date": "2026-12-30",
+  "hash": "9cec9559b759"
  },
  "/zhanr/tverdaya-nf/": {
-  "date": "2026-12-27",
-  "hash": "287c2b7abb78"
+  "date": "2026-12-30",
+  "hash": "6de4db8032ee"
  },
  "/zhanr/voennaya-fantastika/": {
-  "date": "2026-12-27",
-  "hash": "7c8d38b7212d"
+  "date": "2026-12-30",
+  "hash": "123b65703ac2"
  },
  "/zhanr/voennoe-fentezi/": {
-  "date": "2026-12-27",
-  "hash": "d9f76d26536a"
+  "date": "2026-12-30",
+  "hash": "67f4c5f2283f"
  },
  "/zhanr/young-adult/": {
-  "date": "2026-12-27",
-  "hash": "5b27cfccf3ea"
+  "date": "2026-12-30",
+  "hash": "9a213d17add7"
  },
  "/zhanr/yumoristicheskoe-fentezi/": {
-  "date": "2026-12-27",
-  "hash": "d450c82cbf2e"
+  "date": "2026-12-30",
+  "hash": "db8308c1bf68"
  }
 }
